@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a3a">
+<title>定義チェックブック</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1d2530; --sub:#6b7280; --line:#ddd6c8;
+  --accent:#2f5d8a; --accent2:#a8632c; --ok:#2f7a55; --ng:#b5443a; --warn:#b4762a;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(30,40,60,.07);
+  --radius:14px;
+  --maxw:820px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12161c; --panel:#1a2029; --ink:#e8e6e1; --sub:#98a2b3; --line:#2c3542;
+    --accent:#7fb0e0; --accent2:#e0a86a; --ok:#63c497; --ng:#e8837a; --warn:#e0b063;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif JP",serif;
+  font-size:16px; line-height:1.9;
+  -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+button,input,select{font-family:inherit;color:inherit}
+
+/* ---------- header ---------- */
+header{
+  position:sticky; top:0; z-index:50;
+  background:color-mix(in srgb,var(--panel) 92%, transparent);
+  backdrop-filter:saturate(1.4) blur(10px);
+  border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top);
+}
+.hd{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:52px}
+.hd h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.02em;flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{
+  border:1px solid var(--line);background:var(--panel);border-radius:10px;
+  padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap;line-height:1.6;
+}
+.iconbtn:active{transform:scale(.96)}
+.iconbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{height:3px;background:var(--line)}
+.bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+
+main{max-width:var(--maxw);margin:0 auto;padding:14px 14px 130px}
+
+/* ---------- generic ---------- */
+.muted{color:var(--sub);font-size:13px}
+.sans{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+.hidden{display:none !important}
+
+/* ---------- home ---------- */
+.hero{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;box-shadow:var(--shadow);margin-bottom:14px;
+}
+.hero h2{margin:0 0 4px;font-size:19px}
+.stats{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+.stat b{font-size:22px;display:block;line-height:1.2;font-family:-apple-system,sans-serif}
+.stat span{font-size:11px;color:var(--sub);letter-spacing:.08em}
+.rowbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.pbtn{
+  flex:1;min-width:130px;border:none;border-radius:11px;padding:11px 14px;
+  background:var(--accent);color:#fff;font-size:14px;cursor:pointer;font-weight:600;
+}
+.pbtn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.pbtn[disabled]{opacity:.4;cursor:default}
+.pbtn:active{opacity:.8}
+.pbtn small{display:block;font-weight:400;font-size:11px;opacity:.75;margin-top:1px}
+
+/* 出題範囲（重要度） */
+.lvbar{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.lvbar button{
+  border:1px solid var(--line);background:transparent;border-radius:999px;
+  padding:5px 13px;font-size:12px;cursor:pointer;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+}
+.lvbar button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.lvbar button:active{opacity:.75}
+
+.chgroup{margin:22px 0 8px;font-size:12px;letter-spacing:.14em;color:var(--sub);
+  font-family:-apple-system,sans-serif;font-weight:700}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;margin-bottom:10px;
+}
+.chrow{
+  display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;
+  border-bottom:1px solid var(--line);
+}
+.chrow:last-child{border-bottom:none}
+.chrow:active{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.chrow .t{flex:1;font-size:15px}
+.chrow .n{font-size:11px;color:var(--sub);font-family:-apple-system,sans-serif}
+.ring{width:34px;height:34px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring i{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;
+  font-style:normal;font-family:-apple-system,sans-serif;color:var(--sub)}
+
+/* ---------- list ---------- */
+.qrow{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.qrow:last-child{border-bottom:none}
+.qrow:active{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.qid{font-family:-apple-system,sans-serif;font-size:11px;color:var(--sub);
+  border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none;margin-top:4px;min-width:44px;text-align:center}
+.qt{flex:1;font-size:15px;line-height:1.65}
+.qmark{flex:none;margin-top:5px}
+.sechd{font-size:12px;letter-spacing:.1em;color:var(--sub);padding:14px 4px 6px;
+  font-family:-apple-system,sans-serif;font-weight:700}
+
+/* 直近の正誤ドット */
+.dots{display:inline-flex;gap:3px;vertical-align:middle}
+.dots i{width:8px;height:8px;border-radius:50%;display:block;background:var(--line)}
+.dots i.o{background:var(--ok)}
+.dots i.x{background:var(--ng)}
+
+/* 重要度・出典のしるし */
+.lv{display:inline-block;font-size:10px;line-height:1.5;padding:0 5px;border-radius:4px;
+  margin-left:6px;vertical-align:2px;font-family:-apple-system,sans-serif;font-weight:700}
+.lv.A{background:color-mix(in srgb,var(--ng) 16%,transparent);color:var(--ng)}
+.lv.B{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.lv.C{background:color-mix(in srgb,var(--sub) 16%,transparent);color:var(--sub)}
+.srcchip{display:inline-block;font-size:10px;line-height:1.5;padding:0 5px;border-radius:4px;
+  margin-left:5px;vertical-align:2px;font-family:-apple-system,sans-serif;
+  border:1px solid var(--line);color:var(--sub)}
+.srcchip.r{border-color:var(--accent2);color:var(--accent2)}
+
+/* ---------- study card ---------- */
+.study{display:flex;flex-direction:column;gap:12px}
+.qbox{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;box-shadow:var(--shadow);
+}
+.qbox .meta{font-size:11px;color:var(--sub);letter-spacing:.06em;margin-bottom:8px;
+  font-family:-apple-system,sans-serif;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qbox .qq{font-size:24px;font-weight:600;line-height:1.5;margin:0;cursor:pointer}
+.qbox .ask{font-size:13px;color:var(--sub);margin:6px 0 0;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+.tap{
+  border:1px dashed var(--line);border-radius:var(--radius);padding:24px 18px;
+  text-align:center;color:var(--sub);cursor:pointer;background:transparent;width:100%;
+  font-size:14px;letter-spacing:.05em;
+  min-height:clamp(200px,44vh,460px);
+  display:flex;align-items:center;justify-content:center;
+}
+.tap:active{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.abox{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 18px 20px;box-shadow:var(--shadow);animation:fade .18s ease;
+}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.abox p{margin:0 0 .55em;text-indent:1em}
+.abox p:last-child{margin-bottom:0}
+.abox p.ni{text-indent:0}
+.abox p.n{text-indent:0;padding-left:2.1em;text-indent:-2.1em}
+
+/* 解答直下の○×（スクロール後でも押せるよう下部バーにも同じものを置く） */
+.judge{display:flex;gap:10px}
+.judge button{
+  flex:1;border-radius:12px;padding:14px 0;font-size:16px;font-weight:600;cursor:pointer;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  border:1.5px solid var(--line);background:var(--panel);
+}
+.judge .jo{border-color:var(--ok);color:var(--ok)}
+.judge .jx{border-color:var(--ng);color:var(--ng)}
+.judge button:active{transform:scale(.97)}
+
+/* underlines : 実線=基準 / 点線=留意事項 */
+u.s,u.d{
+  text-decoration-line:underline;
+  text-decoration-skip-ink:none;
+  text-underline-offset:.22em;
+  text-decoration-thickness:1.5px;
+}
+u.s{ text-decoration-style:solid; text-decoration-color:var(--accent); }
+u.d{ text-decoration-style:dotted; text-decoration-color:var(--accent2); text-decoration-thickness:2px; }
+body.nolines u.s,body.nolines u.d{text-decoration-line:none}
+
+.legend{display:flex;gap:16px;font-size:11px;color:var(--sub);
+  font-family:-apple-system,sans-serif;padding:2px 2px 0;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:26px;height:0;border-top:2px solid var(--accent)}
+.legend i.dd{border-top:2px dashed var(--accent2)}
+
+/* 関連用語 */
+.rel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px 16px 15px;box-shadow:var(--shadow)}
+.rel .hd2{font-size:11px;letter-spacing:.1em;color:var(--sub);font-weight:700;
+  font-family:-apple-system,sans-serif;margin-bottom:8px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chips button{
+  border:1px solid var(--line);background:transparent;border-radius:999px;
+  padding:4px 12px;font-size:13px;cursor:pointer;color:var(--accent);font-weight:600;
+}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips button:active{opacity:.7}
+.relbody{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px;line-height:1.8}
+.relbody .rk{font-weight:600}
+
+/* 外部リンク */
+.ylink{display:flex;gap:7px;flex-wrap:wrap;align-items:center;
+  font-size:11px;color:var(--sub);font-family:-apple-system,sans-serif}
+.ylink .yl{display:inline-flex;align-items:center;gap:5px;text-decoration:none;
+  border:1px solid var(--line);border-radius:999px;padding:3px 11px;
+  font-size:12px;font-weight:600;color:var(--accent);background:var(--panel);max-width:100%}
+.ylink .yl:active{opacity:.6}
+.ylink .yl .ych{font-weight:400;color:var(--sub);font-size:11px}
+.ylink .yl .yar{font-weight:700}
+
+/* ---------- 四択 ---------- */
+.q4def p{margin:0;font-size:17px;line-height:1.95;text-indent:0}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{
+  display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;
+  background:var(--panel);border:1.5px solid var(--line);border-radius:12px;
+  padding:13px 15px;font-size:16px;line-height:1.6;cursor:pointer;color:inherit;
+  box-shadow:var(--shadow);
+}
+.opt .no{
+  flex:none;font-family:-apple-system,sans-serif;font-size:11px;font-weight:700;
+  color:var(--sub);border:1px solid var(--line);border-radius:6px;
+  min-width:22px;text-align:center;margin-top:4px;
+}
+.opt .ot{flex:1}
+.opt:active{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.opt.ok .no{border-color:var(--ok);color:var(--ok)}
+.opt.ng{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 10%,transparent)}
+.opt.ng .no{border-color:var(--ng);color:var(--ng)}
+.opt.dim{opacity:.5}
+.opt[disabled]{cursor:default}
+.qfb{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px 16px;box-shadow:var(--shadow);animation:fade .18s ease;
+}
+.qfb .vd{font-size:15px;font-weight:700;margin-bottom:8px;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+.qfb .vd.o{color:var(--ok)}
+.qfb .vd.x{color:var(--ng)}
+.qfb .mine{font-size:14px;line-height:1.85}
+.qfb .mine .nm{font-weight:600}
+.qfb .hd2{font-size:11px;letter-spacing:.1em;color:var(--sub);font-weight:700;
+  font-family:-apple-system,sans-serif;margin:13px 0 8px}
+.qfb .ylink{margin-top:13px}
+
+/* ---------- result ---------- */
+.result{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:24px 20px;box-shadow:var(--shadow);text-align:center}
+.result h2{margin:0 0 6px;font-size:20px}
+.result .big{font-size:40px;font-weight:700;line-height:1.2;
+  font-family:-apple-system,sans-serif;margin:10px 0 2px}
+.result .rowbtns{margin-top:18px}
+
+/* ---------- footer nav ---------- */
+.footnav{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:color-mix(in srgb,var(--panel) 94%, transparent);
+  backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+}
+.fn{max-width:var(--maxw);margin:0 auto;display:flex;gap:8px;align-items:center}
+.fn button{
+  border:1px solid var(--line);background:var(--panel);border-radius:11px;
+  padding:12px 0;font-size:15px;cursor:pointer;flex:1;font-weight:600;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+}
+.fn button:active{opacity:.75}
+.fn .nav{flex:0 0 54px;font-size:17px;font-weight:400}
+.fn .reveal{background:var(--accent);border-color:var(--accent);color:#fff}
+.fn .jo{border-color:var(--ok);color:var(--ok);border-width:1.5px}
+.fn .jx{border-color:var(--ng);color:var(--ng);border-width:1.5px}
+.fn button[disabled]{opacity:.35}
+
+/* search */
+.searchwrap{margin-bottom:12px}
+.searchwrap input{
+  width:100%;padding:11px 14px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel);font-size:15px;
+}
+.empty{text-align:center;color:var(--sub);padding:50px 10px;font-size:14px}
+
+/* ===== タブレット（iPad）以上 ===== */
+@media (min-width:820px){
+  body{font-size:17px}
+  :root{--maxw:1180px}
+  main{padding:20px 22px 130px}
+  .hd{padding:12px 22px}
+  .hd h1{font-size:17px}
+  .hero h2{font-size:22px}
+  #chapters .card{display:grid;grid-template-columns:1fr 1fr}
+  #chapters .chrow{border-bottom:1px solid var(--line)}
+  #chapters .chrow:nth-child(odd){border-right:1px solid var(--line)}
+  .qbox .qq{font-size:28px}
+  .q4def p{font-size:18px}
+  .qid{min-width:52px}
+}
+/* ===== 分割ビュー（iPad横向き・PC） ===== */
+@media (min-width:980px){
+  body.split main{
+    display:grid;grid-template-columns:330px minmax(0,1fr);
+    gap:20px;align-items:start;
+  }
+  body.split #view-list{
+    position:sticky;top:78px;
+    max-height:calc(100vh - 190px);overflow-y:auto;
+    -webkit-overflow-scrolling:touch;padding-right:2px;
+  }
+  body.split #view-list .qt{font-size:14px;line-height:1.55}
+  body.split #view-list .sechd{font-size:11px;padding:10px 4px 4px}
+  body.split #view-list .qrow{padding:9px 11px}
+  body.split #view-study,body.split #view-quiz,body.split #view-result{max-width:860px}
+  body.split .footnav .fn{max-width:860px;margin-right:auto;margin-left:auto}
+}
+.qrow.active{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.qrow.active .qt{font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <button class="iconbtn sans" id="back" style="display:none">‹ 戻る</button>
+    <h1 id="title">定義チェックブック</h1>
+    <button class="iconbtn sans" id="toggleLines" title="下線の表示切替">下線</button>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="view-home">
+    <div class="hero">
+      <h2>不動産鑑定評価基準</h2>
+      <div class="muted sans">定義チェックブック（基準・留意事項の定義 113語）</div>
+      <div class="stats sans">
+        <div class="stat"><b id="s-total">0</b><span>出題数</span></div>
+        <div class="stat"><b id="s-done">0</b><span>出題済</span></div>
+        <div class="stat"><b id="s-weak" style="color:var(--ng)">0</b><span>苦手</span></div>
+        <div class="stat"><b id="s-rate" style="color:var(--ok)">0%</b><span>直近正答率</span></div>
+      </div>
+      <div class="lvbar sans" id="lvbar"></div>
+      <div class="rowbtns">
+        <button class="pbtn" id="go-weak">苦手順で演習<small>間違いが多い順・未出題を優先</small></button>
+        <button class="pbtn sec" id="go-all">続きから<small>基準の条文順に</small></button>
+        <button class="pbtn sec" id="go-shuffle">ランダム<small>範囲内をシャッフル</small></button>
+      </div>
+      <div class="rowbtns">
+        <button class="pbtn" id="go-q4">四択で確認<small>定義から用語を選ぶ</small></button>
+        <button class="pbtn sec" id="go-q4k">混同注意の語だけ<small>取り違えやすい語に絞る</small></button>
+      </div>
+      <div class="muted sans" id="q4stat" style="margin-top:8px;font-size:12px"></div>
+      <div class="muted sans" style="margin-top:12px;font-size:12px;line-height:2">
+        入れ子をたどるなら <a href="teigi.html" style="color:var(--accent);font-weight:600;text-decoration:none">定義の入れ子 ›</a><br>
+        条文ごと覚えるなら <a href="checkbook.html" style="color:var(--accent);font-weight:600;text-decoration:none">基準・留意事項 暗記チェックブック ›</a>
+      </div>
+      <div class="rowbtns">
+        <button class="pbtn sec" id="open-share" style="flex:0 0 auto;min-width:0;font-weight:400;font-size:12px;padding:7px 12px">端末間で記録を移す</button>
+        <button class="pbtn sec" id="reset" style="flex:0 0 auto;min-width:0;font-weight:400;font-size:12px;padding:7px 12px">正誤の記録をリセット</button>
+      </div>
+    </div>
+
+    <!-- 端末間の引き継ぎ -->
+    <div class="card hidden" id="sharepanel" style="padding:16px 18px">
+      <div class="sans" style="font-weight:700;font-size:13px;margin-bottom:6px">記録を他の端末へ移す</div>
+      <div class="sans" style="font-size:12px;color:var(--sub);line-height:1.7">
+        リンクを作って AirDrop やメモで送り、相手の端末の Safari で開いてください。ファイルでのやりとりもできます。
+      </div>
+      <div class="rowbtns">
+        <button class="pbtn" id="mk-link">共有リンクを作成</button>
+        <button class="pbtn sec" id="dl-file">ファイルに書き出す</button>
+        <label class="pbtn sec" for="up-file" style="text-align:center;cursor:pointer">ファイルから読み込む</label>
+        <input type="file" id="up-file" accept="application/json,.json" style="display:none">
+      </div>
+      <div id="linkbox" class="hidden" style="margin-top:12px">
+        <input id="linkout" readonly class="sans"
+          style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:12px">
+        <div class="rowbtns"><button class="pbtn" id="copylink">リンクをコピー</button></div>
+        <div class="muted sans" id="linkmsg" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- 受け取り確認 -->
+    <div class="card hidden" id="importpanel" style="padding:16px 18px">
+      <div class="sans" style="font-weight:700;margin-bottom:4px">別の端末の記録が見つかりました</div>
+      <div class="muted sans" id="imp-info"></div>
+      <div class="rowbtns">
+        <button class="pbtn" id="imp-merge">結合する（推奨）</button>
+        <button class="pbtn sec" id="imp-replace">置き換える</button>
+        <button class="pbtn sec" id="imp-cancel">取り込まない</button>
+      </div>
+    </div>
+
+    <div class="searchwrap"><input id="q" type="search" placeholder="用語・定義文で検索（例：最有効使用）"></div>
+    <div id="chapters"></div>
+  </section>
+
+  <!-- LIST -->
+  <section id="view-list" class="hidden"></section>
+
+  <!-- STUDY -->
+  <section id="view-study" class="hidden">
+    <div class="study">
+      <div class="qbox">
+        <div class="meta"><span id="st-meta"></span><span class="dots" id="st-dots"></span></div>
+        <p class="qq" id="st-q"></p>
+        <p class="ask">の定義を述べる。</p>
+      </div>
+      <button class="tap" id="st-tap">声に出して言ってから、タップして原文を確認</button>
+      <div id="st-a" class="abox hidden"></div>
+      <div class="legend hidden" id="st-legend">
+        <span><i></i>基準</span>
+        <span><i class="dd"></i>留意事項</span>
+      </div>
+      <div class="rel hidden" id="st-rel"></div>
+      <div class="ylink hidden" id="st-ylink"></div>
+      <div class="judge hidden" id="st-judge">
+        <button class="jo" data-ok="1">○ 言えた</button>
+        <button class="jx" data-ok="0">✕ 言えなかった</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ（四択） -->
+  <section id="view-quiz" class="hidden">
+    <div class="study">
+      <div class="qbox">
+        <div class="meta"><span id="q4-meta"></span><span class="dots" id="q4-dots"></span></div>
+        <div class="q4def" id="q4-def"></div>
+        <p class="ask">この定義にあてはまる用語はどれか。</p>
+      </div>
+      <div class="legend">
+        <span><i></i>基準</span>
+        <span><i class="dd"></i>留意事項</span>
+      </div>
+      <div class="opts" id="q4-opts"></div>
+      <div class="qfb hidden" id="q4-fb"></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="view-result" class="hidden">
+    <div class="result">
+      <h2 id="rs-title">おつかれさまでした</h2>
+      <div class="muted sans" id="rs-sub"></div>
+      <div class="big" id="rs-score">0%</div>
+      <div class="muted sans" id="rs-detail"></div>
+      <div class="rowbtns">
+        <button class="pbtn" id="rs-again">間違えた問題をもう一周</button>
+        <button class="pbtn sec" id="rs-repeat">同じ範囲をもう一周</button>
+        <button class="pbtn sec" id="rs-home">ホームへ</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="footnav hidden" id="footnav">
+  <div class="fn" id="fn-pre">
+    <button class="nav" id="prev">‹</button>
+    <button class="reveal" id="f-reveal">原文を表示</button>
+    <button class="nav" id="next">›</button>
+  </div>
+  <div class="fn hidden" id="fn-post">
+    <button class="nav" id="prev2">‹</button>
+    <button class="jo" data-ok="1">○ 言えた</button>
+    <button class="jx" data-ok="0">✕ 言えなかった</button>
+    <button class="nav" id="next2">›</button>
+  </div>
+  <div class="fn hidden" id="fn-q">
+    <button class="nav" id="q4prev">‹</button>
+    <button class="reveal" id="q4mid">わからない</button>
+    <button class="nav" id="q4next">›</button>
+  </div>
+</div>
+
+<script src="teigi-data.js"></script>
+<script src="teigi-kijun.js"></script>
+<script src="teigi-konran.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ===== データの組み立て =====
+   定義の原文は teigi-data.js（基準・留意事項と機械照合済み）。
+   章・節は teigi-kijun.js。並び順は基準の条文順（o）。
+   取り違えやすい用語は teigi-konran.js（四択のひっかけ選択肢に使う）。 */
+var TG  = window.TEIGI_DATA  || [];
+var KJ  = window.TEIGI_KIJUN || [];
+var BY  = {}; TG.forEach(function(e){ BY[e.k]=e; });
+var KON = {}; (window.TEIGI_KONRAN||[]).forEach(function(r){ KON[r.k]=r.m||[]; });
+
+var ALL = KJ.map(function(m){
+  var e = BY[m.k];
+  if(!e) return null;
+  return {
+    id:e.k,                      /* 記録のキー（用語そのもの） */
+    no:m.o,                       /* 条文順の通し番号 */
+    k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
+    n:e.n||[], card:e.card||"", cq:e.q||m.q||"",
+    kon:KON[e.k]||[],             /* 取り違えやすい用語 */
+    part:m.p, ch:m.c, sec:m.s||""
+  };
+}).filter(Boolean).sort(function(a,b){ return a.no-b.no; });
+
+/* 章・節が未登録の用語も落とさない（データ更新時の保険） */
+(function(){
+  var seen={}; ALL.forEach(function(x){ seen[x.k]=1; });
+  var extra=[], max=ALL.length;
+  TG.forEach(function(e){
+    if(seen[e.k]) return;
+    extra.push({ id:e.k, no:++max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
+      n:e.n||[], card:e.card||"", cq:e.q||"", kon:KON[e.k]||[],
+      part:"その他", ch:"章の対応表にない用語", sec:"" });
+  });
+  ALL = ALL.concat(extra);
+})();
+var BYA = {}; ALL.forEach(function(c){ BYA[c.k]=c; });   /* 用語 → 一覧の項目 */
+
+var LS = "kanteiTeigiCheck.v1";
+var KEEP = 5;      /* 保存する履歴の数 */
+var USE  = 3;      /* 苦手判定に使う直近の回数 */
+
+var state = { hist:{}, n:{}, hist4:{}, n4:{}, last:null, last4:null, lines:true, lvf:"all", ver:2 };
+try{
+  var raw=localStorage.getItem(LS);
+  if(raw) state = Object.assign(state, JSON.parse(raw));
+}catch(e){}
+if(!state.hist) state.hist={};
+if(!state.n) state.n={};
+if(!state.hist4) state.hist4={};
+if(!state.n4) state.n4={};
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+
+var $=function(s){return document.querySelector(s)};
+var deck=[], pos=0, listCtx=null, current="home";
+var roundLog={}, roundLabel="", roundBase=null;
+
+/* 出題範囲（重要度フィルタ） */
+function inScope(x){ return state.lvf==="all" || x.lv===state.lvf; }
+function DATA(){ return ALL.filter(inScope); }
+
+/* ---------- 履歴 ----------
+   記録は2系統。省略時＝口述（言えたか）、m==="q" ＝四択。混ぜない。 */
+function store(m){ return m==="q" ? {h:state.hist4, n:state.n4} : {h:state.hist, n:state.n}; }
+function histOf(id,m){ return store(m).h[id] || []; }        /* 古い→新しい */
+function lastOf(id,m){ var h=histOf(id,m); return h.length? h[h.length-1] : null; }
+function attemptsOf(id,m){
+  var s=store(m);
+  if(s.n && typeof s.n[id]==="number") return s.n[id];
+  return histOf(id,m).length;
+}
+function record(id, ok, m){
+  var s=store(m);
+  var next = Math.min(255, attemptsOf(id,m)+1);
+  var h = histOf(id,m).slice();
+  h.push(ok?1:0);
+  while(h.length>KEEP) h.shift();
+  s.h[id]=h;
+  s.n[id]=next;
+  save();
+}
+/* 0（完璧）〜6（直近ほど間違い多い）。未出題は 3.5 で中間に置く */
+function wrongScore(id,m){
+  var h=histOf(id,m);
+  if(!h.length) return 3.5;
+  var w=[3,2,1], s=0, t=0;
+  for(var i=0;i<USE;i++){
+    var v=h[h.length-1-i];
+    if(v===undefined) break;
+    t+=w[i]; if(v===0) s+=w[i];
+  }
+  return t ? s/t*6 : 3.5;
+}
+function isWeak(id,m){ var h=histOf(id,m); if(!h.length) return false;
+  return h.slice(-USE).indexOf(0)>=0; }
+function dotsHtml(id,max,m){
+  var h=histOf(id,m).slice(-(max||USE)), out='';
+  for(var i=0;i<h.length;i++) out+='<i class="'+(h[i]?'o':'x')+'"></i>';
+  return out;
+}
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]}); }
+function badge(x){ return "定"+x.no; }
+function lvTag(lv){ return lv==="A"?"必":(lv==="C"?"参":"重"); }
+function srcCls(s){ return s==="留意事項"?"r":""; }
+
+/* ---------- 章 ---------- */
+function chapters(){
+  var out=[], map={};
+  DATA().forEach(function(c){
+    if(!map[c.ch]){ map[c.ch]={name:c.ch, part:c.part||"", items:[]}; out.push(map[c.ch]); }
+    map[c.ch].items.push(c);
+  });
+  return out;
+}
+
+function renderLvBar(){
+  var cl={A:0,B:0,C:0}; ALL.forEach(function(x){ cl[x.lv]=(cl[x.lv]||0)+1; });
+  var defs=[["all","すべて "+ALL.length],["A","必須 "+cl.A],["B","重要 "+cl.B],["C","参考 "+cl.C]];
+  $("#lvbar").innerHTML='<span class="muted" style="font-size:11px;letter-spacing:.08em;align-self:center;margin-right:2px">出題範囲</span>'
+    + defs.map(function(d){
+        return '<button data-lvf="'+d[0]+'"'+(state.lvf===d[0]?' class="on"':'')+'>'+esc(d[1])+'</button>';
+      }).join("");
+  [].forEach.call(document.querySelectorAll("#lvbar button"),function(b){
+    b.onclick=function(){ state.lvf=b.getAttribute("data-lvf"); save(); renderHome(); };
+  });
+}
+
+function renderHome(){
+  var D=DATA(), done=0, weak=0, okNow=0;
+  D.forEach(function(c){
+    var l=lastOf(c.id);
+    if(l!==null){ done++; if(l===1) okNow++; }
+    if(isWeak(c.id)) weak++;
+  });
+  $("#s-total").textContent=D.length;
+  $("#s-done").textContent=done;
+  $("#s-weak").textContent=weak;
+  $("#s-rate").textContent = done? Math.round(okNow/done*100)+"%" : "—";
+  $("#bar").style.width=(D.length?okNow/D.length*100:0)+"%";
+
+  var li=D.findIndex(function(c){return c.id===state.last});
+  $("#go-all").innerHTML = li>0
+    ? '続きから<small>'+esc(D[li].k)+' から再開</small>'
+    : '続きから<small>基準の条文順に</small>';
+
+  renderLvBar();
+  renderQ4Stat();
+
+  var html="", lastPart=null;
+  chapters().forEach(function(ch){
+    if(ch.part!==lastPart){ lastPart=ch.part; html+='<div class="chgroup">'+esc(ch.part)+'</div>'; }
+    var ok=ch.items.filter(function(c){return lastOf(c.id)===1}).length;
+    var w=ch.items.filter(function(c){return isWeak(c.id)}).length;
+    var pct=ch.items.length? ok/ch.items.length : 0;
+    html+='<div class="chrow" data-ch="'+esc(ch.name)+'">'
+      + ring(pct)
+      + '<div class="t">'+esc(ch.name)
+      + '<div class="n">'+ch.items.length+'語　○'+ok+(w?'　<span style="color:var(--ng)">苦手'+w+'</span>':'')+'</div></div>'
+      + '<div class="n">›</div></div>';
+  });
+  $("#chapters").innerHTML = groupCards(html) || '<div class="empty">この範囲に用語がありません。</div>';
+  [].forEach.call(document.querySelectorAll(".chrow"),function(el){
+    el.onclick=function(){ openList(el.getAttribute("data-ch")); };
+  });
+}
+/* 四択の進みぐあい（口述の記録とは別に数える） */
+function renderQ4Stat(){
+  var D=DATA(), done=0, ok=0, weak=0;
+  D.forEach(function(c){
+    var l=lastOf(c.id,"q");
+    if(l!==null){ done++; if(l===1) ok++; }
+    if(isWeak(c.id,"q")) weak++;
+  });
+  var kn=D.filter(function(c){ return c.kon.length; }).length;
+  $("#go-q4k").innerHTML='混同注意の語だけ<small>取り違えやすい'+kn+'語</small>';
+  $("#go-q4k").disabled = kn===0;
+  $("#go-q4").disabled = D.length===0;
+  $("#q4stat").innerHTML = done
+    ? '四択：'+done+'語を出題済　正答率 '+Math.round(ok/done*100)+'%'
+      + (weak? '　<span style="color:var(--ng)">苦手 '+weak+'語</span>' : '')
+    : '四択：定義の原文から用語を選びます。ひっかけは「混同注意」の語から作ります。';
+}
+/* .chgroup ごとに .card で包む */
+function groupCards(h){
+  var parts=h.split('<div class="chgroup">'), out=parts[0];
+  for(var i=1;i<parts.length;i++){
+    var seg=parts[i], cut=seg.indexOf('</div>')+6;
+    out += '<div class="chgroup">'+seg.slice(0,cut)+'<div class="card">'+seg.slice(cut)+'</div>';
+  }
+  return out;
+}
+function ring(p){
+  var r=14,c=2*Math.PI*r;
+  return '<div class="ring"><svg width="34" height="34"><circle cx="17" cy="17" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="3"/>'
+    +'<circle cx="17" cy="17" r="'+r+'" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+(c*(1-p))+'"/></svg>'
+    +'<i>'+Math.round(p*100)+'</i></div>';
+}
+
+/* ---------- 一覧 ---------- */
+function rowHtml(c, withCh){
+  return '<div class="qrow" data-id="'+esc(c.id)+'">'
+    +'<div class="qid">'+esc(badge(c))+'</div>'
+    +'<div class="qt">'+esc(c.k)
+      +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
+      +(c.src==="留意事項"?'<span class="srcchip r">留</span>':'')
+      +(withCh?'<div class="n muted sans">'+esc(c.ch)+'</div>':'')
+    +'</div>'
+    +'<div class="qmark"><span class="dots">'+dotsHtml(c.id)+'</span></div></div>';
+}
+function openList(chName, items, label){
+  listCtx = {ch:chName, items:items, label:label};
+  var arr = items || DATA().filter(function(c){return c.ch===chName});
+  var html='', open=false, lastSec=null;
+  arr.forEach(function(c,i){
+    if(i===0 || c.sec!==lastSec){
+      if(open) html+='</div>';
+      if(c.sec) html+='<div class="sechd">'+esc(c.sec)+'</div>';
+      html+='<div class="card">'; open=true; lastSec=c.sec;
+    }
+    html+=rowHtml(c,false);
+  });
+  if(open) html+='</div>';
+  html = '<div class="rowbtns" style="margin:0 0 10px">'
+    + '<button class="pbtn sec" id="l-q4" style="flex:0 0 auto;min-width:0;font-size:12px;padding:8px 14px">この範囲を四択で出題</button>'
+    + '</div>' + html;
+  $("#view-list").innerHTML = html;
+  $("#l-q4").onclick=function(){ startQuiz(arr, (label||chName)+"（四択）"); };
+  bindRows("#view-list", arr, label||chName);
+  $("#title").textContent = label || chName;
+  show("list");
+}
+function bindRows(scope, arr, label){
+  [].forEach.call(document.querySelectorAll(scope+" .qrow"),function(el){
+    el.onclick=function(){
+      var id=el.getAttribute("data-id");
+      if(scope!=="#view-list") listCtx=null;   /* 検索結果からは一覧に戻さない */
+      deck=arr.slice(); pos=deck.findIndex(function(c){return c.id===id});
+      roundLog={}; roundLabel=label; roundBase=arr.slice();
+      $("#title").textContent=label;
+      show("study"); renderCard();
+    };
+  });
+}
+
+/* ---------- 演習 ---------- */
+function startDeck(arr,label){
+  if(!arr.length){ alert("該当する用語がありません。"); return; }
+  deck=arr.slice(); pos=0; listCtx=null;
+  roundLog={}; roundLabel=label; roundBase=arr.slice();
+  $("#title").textContent=label;
+  show("study"); renderCard();
+}
+/* 定義の原文。基準は実線、留意事項は点線の下線でくるむ（下線ボタンで消せる） */
+function defHtml(c){
+  var cls = c.src==="留意事項" ? "d" : (c.src==="基準" ? "s" : "");
+  var body = esc(c.d);
+  return '<p class="ni">'+(cls?'<u class="'+cls+'">'+body+'</u>':body)+'</p>';
+}
+function renderCard(){
+  var c=deck[pos]; if(!c) return;
+  state.last=c.id; save();
+  $("#st-meta").innerHTML = esc(badge(c))+"　"+esc(c.ch)+"　（"+(pos+1)+"／"+deck.length+"）"
+    +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
+    +'<span class="srcchip '+srcCls(c.src)+'">'+esc(c.src)+'</span>';
+  $("#st-dots").innerHTML=dotsHtml(c.id);
+  $("#st-q").textContent=c.k;
+  $("#st-a").innerHTML=defHtml(c);
+  renderRel(c);
+  renderYlink(c);
+  hideAnswer();
+  $("#prev").disabled=$("#prev2").disabled = pos===0;
+  $("#next").disabled=$("#next2").disabled = pos===deck.length-1;
+  highlightRow(c.id);
+  window.scrollTo(0,0);
+}
+/* この定義の中でさらに定義が要る語。押すとその場に原文を出す（画面は移らない） */
+function renderRel(c){
+  var box=$("#st-rel");
+  var ns=(c.n||[]).filter(function(x){return BY[x]});
+  if(!ns.length){ box.innerHTML=""; box.dataset.empty="1"; return; }
+  box.dataset.empty="";
+  box.innerHTML='<div class="hd2">この定義の中で、さらに定義が要る語</div>'
+    +'<div class="chips">'+ns.map(function(x){
+        return '<button data-rk="'+esc(x)+'">'+esc(x)+'</button>';
+      }).join("")+'</div><div class="relbody hidden" id="relbody"></div>';
+  [].forEach.call(box.querySelectorAll("[data-rk]"),function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-rk"), e=BY[k], on=b.classList.contains("on");
+      [].forEach.call(box.querySelectorAll("[data-rk]"),function(o){o.classList.remove("on")});
+      var rb=$("#relbody");
+      if(on || !e){ rb.classList.add("hidden"); rb.innerHTML=""; return; }
+      b.classList.add("on");
+      rb.classList.remove("hidden");
+      rb.innerHTML='<span class="rk">'+esc(e.k)+'</span>　'
+        +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src||"基準")+'</span><br>'+esc(e.d);
+    };
+  });
+}
+/* 要点板書・暗記チェックブックへ */
+function ylHtml(c){
+  var out=[];
+  if(c.card) out.push('<a class="yl" href="youten.html#c='+encodeURIComponent(c.card)+'">要点板書<span class="yar">›</span></a>');
+  if(c.cq)   out.push('<a class="yl" href="checkbook.html#q='+encodeURIComponent(c.cq)+'">暗記チェックブック<span class="ych">'+esc(c.cq)+'</span><span class="yar">›</span></a>');
+  out.push('<a class="yl" href="teigi.html#t='+encodeURIComponent(c.k)+'">定義の入れ子<span class="yar">›</span></a>');
+  return '<span>関連：</span>'+out.join("");
+}
+function renderYlink(c){
+  var box=$("#st-ylink");
+  box.innerHTML=ylHtml(c);
+  box.dataset.empty="";
+}
+function reveal(){
+  $("#st-a").classList.remove("hidden");
+  $("#st-legend").classList.remove("hidden");
+  if(!$("#st-rel").dataset.empty) $("#st-rel").classList.remove("hidden");
+  $("#st-ylink").classList.remove("hidden");
+  $("#st-judge").classList.remove("hidden");
+  $("#st-tap").classList.add("hidden");
+  $("#fn-pre").classList.add("hidden");
+  $("#fn-post").classList.remove("hidden");
+}
+function hideAnswer(){
+  $("#st-a").className="abox hidden";
+  $("#st-legend").className="legend hidden";
+  $("#st-rel").classList.add("hidden");
+  $("#st-ylink").classList.add("hidden");
+  $("#st-judge").className="judge hidden";
+  $("#st-tap").classList.remove("hidden");
+  $("#fn-pre").classList.remove("hidden");
+  $("#fn-post").classList.add("hidden");
+}
+function revealed(){ return $("#st-tap").classList.contains("hidden"); }
+
+/* ○×を記録して即次の問題へ */
+function judge(ok){
+  var c=deck[pos]; if(!c) return;
+  record(c.id, ok);
+  roundLog[c.id]=ok?1:0;
+  repaintRow(c.id);
+  if(pos < deck.length-1){ pos++; renderCard(); }
+  else showResult();
+}
+function move(d){
+  var n=pos+d; if(n<0||n>=deck.length) return;
+  pos=n; renderCard();
+}
+
+/* ---------- 四択 ----------
+   定義の原文を見せ、用語を4つから選ぶ。ひっかけは
+   ①「混同注意」の語 → ②同じ節 → ③同じ章 → ④それ以外 の順に拾う。 */
+var qdeck=[], qpos=0, qopts=[], qans=[], qLog={}, qLabel="", qBase=null;
+
+function shuffle(a){
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function makeOpts(c){
+  var used={}, out=[];
+  used[c.k]=1;
+  function add(list){
+    shuffle(list.slice()).forEach(function(x){
+      if(out.length>=3 || !x || used[x.k]) return;
+      used[x.k]=1; out.push(x);
+    });
+  }
+  add((c.kon||[]).map(function(k){ return BYA[k]; }).filter(Boolean));           /* 混同注意 */
+  if(c.sec) add(ALL.filter(function(x){ return x.ch===c.ch && x.sec===c.sec; })); /* 同じ節 */
+  add(ALL.filter(function(x){ return x.ch===c.ch; }));                            /* 同じ章 */
+  add(ALL);                                                                       /* それ以外 */
+  return shuffle(out.concat([c]));
+}
+function startQuiz(arr,label){
+  if(!arr.length){ alert("該当する用語がありません。"); return; }
+  if(ALL.length<4){ alert("四択に使える用語が足りません。"); return; }
+  qdeck=arr.slice(); qpos=0; qopts=[]; qans=[];
+  qLog={}; qLabel=label; qBase=arr.slice();
+  listCtx=null;
+  $("#title").textContent=label;
+  show("quiz"); renderQuiz();
+}
+function renderQuiz(){
+  var c=qdeck[qpos]; if(!c) return;
+  state.last4=c.id; save();
+  if(!qopts[qpos]) qopts[qpos]=makeOpts(c);
+  var opts=qopts[qpos];
+  $("#q4-meta").innerHTML = esc(badge(c))+"　"+esc(c.ch)+"　（"+(qpos+1)+"／"+qdeck.length+"）"
+    +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
+    +'<span class="srcchip '+srcCls(c.src)+'">'+esc(c.src)+'</span>';
+  $("#q4-dots").innerHTML=dotsHtml(c.id,USE,"q");
+  $("#q4-def").innerHTML=defHtml(c);
+  $("#q4-opts").innerHTML=opts.map(function(o,i){
+    return '<button class="opt" data-i="'+i+'"><span class="no">'+(i+1)+'</span>'
+      +'<span class="ot">'+esc(o.k)+'</span></button>';
+  }).join("");
+  [].forEach.call(document.querySelectorAll("#q4-opts .opt"),function(b){
+    b.onclick=function(){ pick(parseInt(b.getAttribute("data-i"),10)); };
+  });
+  var fb=$("#q4-fb"); fb.className="qfb hidden"; fb.innerHTML="";
+  $("#q4prev").disabled = qpos===0;
+  $("#q4next").disabled = qpos===qdeck.length-1;
+  if(qans[qpos]!==undefined) paintAnswer(); else $("#q4mid").textContent="わからない";
+  window.scrollTo(0,0);
+}
+/* i: 選んだ番号。-1 ＝「わからない」 */
+function pick(i){
+  var c=qdeck[qpos]; if(!c || qans[qpos]!==undefined) return;
+  var o = i>=0 ? qopts[qpos][i] : null;
+  var ok = !!o && o.k===c.k;
+  qans[qpos]=i;
+  record(c.id, ok, "q");
+  qLog[c.id]= ok?1:0;
+  paintAnswer();
+}
+function paintAnswer(){
+  var c=qdeck[qpos], opts=qopts[qpos], i=qans[qpos];
+  var mine = i>=0 ? opts[i] : null;
+  var ok = !!mine && mine.k===c.k;
+  [].forEach.call(document.querySelectorAll("#q4-opts .opt"),function(b){
+    var o=opts[parseInt(b.getAttribute("data-i"),10)];
+    b.disabled=true;
+    b.classList.toggle("ok", o.k===c.k);
+    b.classList.toggle("ng", !!mine && o.k===mine.k && !ok);
+    if(o.k!==c.k && !(mine && o.k===mine.k)) b.classList.add("dim");
+  });
+  $("#q4-dots").innerHTML=dotsHtml(c.id,USE,"q");
+
+  var html='<div class="vd '+(ok?"o":"x")+'">'
+    + (ok ? "○ 正解" : (mine ? "✕ 不正解" : "— 答えを表示"))
+    + '</div>';
+  html+='<div class="mine"><span class="nm">正解：'+esc(c.k)+'</span>'
+    +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
+    +'<span class="srcchip '+srcCls(c.src)+'">'+esc(c.src)+'</span></div>';
+  if(mine && !ok){
+    html+='<div class="hd2">選んだ語の定義（どこが違うか）</div>'
+      +'<div class="mine"><span class="nm">'+esc(mine.k)+'</span>'
+      +'<span class="srcchip '+srcCls(mine.src)+'">'+esc(mine.src)+'</span><br>'
+      +esc(mine.d)+'</div>';
+  }
+  var kon=(c.kon||[]).filter(function(k){ return BYA[k]; });
+  if(kon.length){
+    html+='<div class="hd2">混同注意 — 取り違えやすい語</div>'
+      +'<div class="chips">'+kon.map(function(k){
+          return '<button data-qk="'+esc(k)+'">'+esc(k)+'</button>';
+        }).join("")+'</div><div class="relbody hidden" id="q4rel"></div>';
+  }
+  html+='<div class="ylink">'+ylHtml(c)+'</div>';
+
+  var fb=$("#q4-fb");
+  fb.className="qfb";
+  fb.innerHTML=html;
+  [].forEach.call(fb.querySelectorAll("[data-qk]"),function(b){
+    b.onclick=function(){
+      var e=BYA[b.getAttribute("data-qk")], on=b.classList.contains("on"), rb=$("#q4rel");
+      [].forEach.call(fb.querySelectorAll("[data-qk]"),function(o){ o.classList.remove("on"); });
+      if(on || !e){ rb.classList.add("hidden"); rb.innerHTML=""; return; }
+      b.classList.add("on");
+      rb.classList.remove("hidden");
+      rb.innerHTML='<span class="rk">'+esc(e.k)+'</span>　'
+        +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src)+'</span><br>'+esc(e.d);
+    };
+  });
+  $("#q4mid").textContent = qpos<qdeck.length-1 ? "次の問題 ›" : "結果を見る ›";
+}
+function qmove(d){
+  var n=qpos+d; if(n<0||n>=qdeck.length) return;
+  qpos=n; renderQuiz();
+}
+function qadvance(){
+  if(qans[qpos]===undefined){ pick(-1); return; }   /* 未解答なら答えを表示 */
+  if(qpos<qdeck.length-1){ qpos++; renderQuiz(); }
+  else showQResult();
+}
+
+/* ---------- 結果 ---------- */
+var resultMode="recall";
+function showResult(){
+  resultMode="recall";
+  var ids=Object.keys(roundLog), ok=0;
+  ids.forEach(function(id){ if(roundLog[id]===1) ok++; });
+  var wrong=ids.filter(function(id){return roundLog[id]===0});
+  $("#rs-sub").textContent=roundLabel+"　"+ids.length+"語";
+  $("#rs-score").textContent = ids.length? Math.round(ok/ids.length*100)+"%" : "—";
+  $("#rs-detail").textContent = "○ "+ok+"語　✕ "+wrong.length+"語";
+  $("#rs-again").textContent = "言えなかった"+wrong.length+"語をもう一周";
+  $("#rs-again").classList.toggle("hidden", wrong.length===0);
+  $("#rs-title").textContent = wrong.length===0 ? "全問正解！" : "おつかれさまでした";
+  show("result");
+}
+/* 四択の結果（口述とは別に数える） */
+function showQResult(){
+  resultMode="q";
+  var ids=Object.keys(qLog), ok=0;
+  ids.forEach(function(id){ if(qLog[id]===1) ok++; });
+  var wrong=ids.filter(function(id){ return qLog[id]===0; });
+  $("#rs-sub").textContent=qLabel+"　"+ids.length+"問";
+  $("#rs-score").textContent = ids.length? Math.round(ok/ids.length*100)+"%" : "—";
+  $("#rs-detail").textContent = "○ "+ok+"問　✕ "+wrong.length+"問";
+  $("#rs-again").textContent = "間違えた"+wrong.length+"問をもう一周";
+  $("#rs-again").classList.toggle("hidden", wrong.length===0);
+  $("#rs-repeat").textContent = "同じ範囲をもう一周";
+  $("#rs-title").textContent = wrong.length===0 ? "全問正解！" : "おつかれさまでした";
+  show("result");
+}
+$("#rs-again").onclick=function(){
+  if(resultMode==="q"){
+    var w=Object.keys(qLog).filter(function(id){ return qLog[id]===0; });
+    var s={}; w.forEach(function(id){ s[id]=1; });
+    startQuiz(ALL.filter(function(c){ return s[c.id]; }), qLabel+"（間違えた問題）");
+    return;
+  }
+  var wrong=Object.keys(roundLog).filter(function(id){return roundLog[id]===0});
+  var set={}; wrong.forEach(function(id){set[id]=1});
+  startDeck(ALL.filter(function(c){return set[c.id]}), roundLabel+"（言えなかった語）");
+};
+$("#rs-repeat").onclick=function(){
+  if(resultMode==="q"){ if(qBase) startQuiz(qBase, qLabel); return; }
+  if(roundBase) startDeck(roundBase, roundLabel);
+};
+$("#rs-home").onclick=function(){ show("home"); };
+
+/* ---------- 一覧との連動 ---------- */
+function highlightRow(id){
+  var rows=document.querySelectorAll("#view-list .qrow"), hit=null;
+  [].forEach.call(rows,function(el){
+    var on = el.getAttribute("data-id")===id;
+    el.classList.toggle("active", on);
+    if(on) hit=el;
+  });
+  if(hit && document.body.classList.contains("split")){
+    var pane=$("#view-list"), t=hit.offsetTop-pane.offsetTop;
+    if(t<pane.scrollTop || t>pane.scrollTop+pane.clientHeight-60) pane.scrollTop=t-60;
+  }
+}
+function repaintRow(id){
+  var el=document.querySelector('#view-list .qrow[data-id="'+id+'"]');
+  if(el) el.querySelector(".dots").innerHTML=dotsHtml(id);
+}
+
+/* ---------- 画面切替 ---------- */
+function show(v){
+  current=v;
+  $("#view-home").classList.toggle("hidden", v!=="home");
+  $("#view-study").classList.toggle("hidden", v!=="study");
+  $("#view-quiz").classList.toggle("hidden", v!=="quiz");
+  $("#view-result").classList.toggle("hidden", v!=="result");
+  $("#footnav").classList.toggle("hidden", v!=="study" && v!=="quiz");
+  $("#fn-q").classList.toggle("hidden", v!=="quiz");
+  if(v==="quiz"){ $("#fn-pre").classList.add("hidden"); $("#fn-post").classList.add("hidden"); }
+  $("#back").style.display = v==="home" ? "none" : "";
+  if(v==="home"){ $("#title").textContent="定義チェックブック"; renderHome(); }
+  if(v==="result"){ $("#title").textContent="結果"; window.scrollTo(0,0); }
+  applyLayout();
+}
+function applyLayout(){
+  var split = window.innerWidth>=980 && current==="study" && !!listCtx;
+  document.body.classList.toggle("split", split);
+  $("#view-list").classList.toggle("hidden", !(current==="list" || split));
+  if(split && deck[pos]) highlightRow(deck[pos].id);
+}
+window.addEventListener("resize", applyLayout);
+window.addEventListener("orientationchange", function(){ setTimeout(applyLayout,150); });
+$("#back").onclick=function(){
+  if(current==="study" && listCtx && !document.body.classList.contains("split")){
+    openList(listCtx.ch, listCtx.items, listCtx.label);
+  } else show("home");
+};
+
+/* ---------- 出題順 ---------- */
+function weakOrder(pool, m){
+  var idx={}; ALL.forEach(function(c,i){idx[c.id]=i});
+  return pool.slice().sort(function(a,b){
+    var d=wrongScore(b.id,m)-wrongScore(a.id,m);
+    if(d) return d;
+    var na=histOf(a.id,m).length, nb=histOf(b.id,m).length;
+    if(na!==nb) return na-nb;              /* 演習回数が少ない方を先に */
+    return idx[a.id]-idx[b.id];
+  });
+}
+
+/* ---------- 端末間の引き継ぎ ----------
+   1語 = 2バイト（通算回数 / 直近5回の正誤）。並び順は条文順で固定なので用語名は持たない。
+   形式2 ＝ 口述ぶん "." 四択ぶん（形式1は口述のみ。古いリンクも読める）。 */
+function encRec(h,n){
+  var b=[], lastNonZero=-1;
+  ALL.forEach(function(c,i){
+    var hh=h[c.id]||[], bits=0;
+    for(var k=0;k<hh.length;k++) if(hh[k]) bits|=1<<k;
+    var b0=Math.min(255, typeof n[c.id]==="number" ? n[c.id] : hh.length);
+    var b1=(hh.length<<5)|(bits&31);
+    b.push(b0,b1);
+    if(b0||b1) lastNonZero=i;
+  });
+  b.length=(lastNonZero+1)*2;                       /* 末尾の未出題ぶんは捨てる */
+  var s=""; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decRec(payload){
+  var s=String(payload||"").replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s+="=";
+  var bin=atob(s), out={}, count=0;
+  for(var i=0;i+1<bin.length;i+=2){
+    var idx=i/2; if(idx>=ALL.length) break;
+    var b0=bin.charCodeAt(i), b1=bin.charCodeAt(i+1);
+    var len=(b1>>5)&7, bits=b1&31;
+    if(!b0 && !len) continue;
+    var h=[]; for(var k=0;k<len;k++) h.push((bits>>k)&1);
+    out[ALL[idx].id]={h:h, n:b0||len};
+    count++;
+  }
+  return {rec:out, count:count};
+}
+function encodeRecords(){
+  return "2"+encRec(state.hist,state.n)+"."+encRec(state.hist4,state.n4);
+}
+function decodeRecords(payload){
+  var v=String(payload||"").charAt(0);
+  if(v==="1"){
+    var d1=decRec(payload.slice(1));
+    return {rec:d1.rec, rec4:{}, count:d1.count, count4:0};
+  }
+  if(v==="2"){
+    var p=payload.slice(1).split("."), d=decRec(p[0]), d4=decRec(p[1]);
+    return {rec:d.rec, rec4:d4.rec, count:d.count, count4:d4.count};
+  }
+  throw new Error("形式が違います");
+}
+function applyRecords(p, mode){
+  if(mode==="replace"){ state.hist={}; state.n={}; state.hist4={}; state.n4={}; }
+  function merge(inc, m){
+    var s=store(m);
+    Object.keys(inc||{}).forEach(function(id){
+      if(mode==="replace" || inc[id].n>=attemptsOf(id,m)){
+        s.h[id]=inc[id].h; s.n[id]=inc[id].n;
+      }
+    });
+  }
+  merge(p.rec);
+  merge(p.rec4,"q");
+  save(); renderHome();
+}
+var pendingImport=null;
+function impInfo(a,b){
+  return "口述 "+a+"語・四択 "+b+"語ぶんの記録があります。"
+    + "「結合」では，各用語について解答回数が多い方の記録を残します。";
+}
+function askImport(payload){
+  var d;
+  try{ d=decodeRecords(payload); }catch(e){ return false; }
+  if(!d.count && !d.count4) return false;
+  pendingImport={rec:d.rec, rec4:d.rec4};
+  $("#imp-info").textContent=impInfo(d.count, d.count4);
+  $("#importpanel").classList.remove("hidden");
+  return true;
+}
+$("#imp-merge").onclick=function(){ if(pendingImport) applyRecords(pendingImport,"merge"); closeImport("記録を結合しました。"); };
+$("#imp-replace").onclick=function(){ if(pendingImport) applyRecords(pendingImport,"replace"); closeImport("記録を置き換えました。"); };
+$("#imp-cancel").onclick=function(){ closeImport(""); };
+function closeImport(msg){
+  pendingImport=null;
+  $("#importpanel").classList.add("hidden");
+  if(msg) alert(msg);
+}
+
+$("#open-share").onclick=function(){ $("#sharepanel").classList.toggle("hidden"); };
+$("#mk-link").onclick=function(){
+  var url=location.origin+location.pathname+"#s="+encodeRecords();
+  $("#linkout").value=url;
+  $("#linkbox").classList.remove("hidden");
+  $("#linkmsg").textContent="";
+  $("#linkout").focus(); $("#linkout").setSelectionRange(0,url.length);
+};
+$("#copylink").onclick=function(){
+  var v=$("#linkout").value;
+  function done(){ $("#linkmsg").textContent="コピーしました。AirDropやメモで他の端末へ送ってください。"; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(v).then(done,function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    $("#linkout").focus(); $("#linkout").setSelectionRange(0,v.length);
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ $("#linkmsg").textContent="コピーできませんでした。上の文字列を長押しして選択・コピーしてください。"; }
+  }
+};
+$("#dl-file").onclick=function(){
+  var blob=new Blob([JSON.stringify({app:"kanteiTeigiCheck",ver:2,
+    hist:state.hist, n:state.n, hist4:state.hist4, n4:state.n4},null,0)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="kantei-teigi-check-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+};
+$("#up-file").onchange=function(){
+  var f=this.files && this.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var o=JSON.parse(r.result);
+      if(!o || (!o.hist && !o.hist4)) throw new Error();
+      function conv(h,n){
+        var inc={};
+        Object.keys(h||{}).forEach(function(id){
+          inc[id]={h:h[id]||[], n:(n&&n[id])||(h[id]||[]).length};
+        });
+        return inc;
+      }
+      var inc=conv(o.hist,o.n), inc4=conv(o.hist4,o.n4);
+      pendingImport={rec:inc, rec4:inc4};
+      $("#imp-info").textContent=impInfo(Object.keys(inc).length, Object.keys(inc4).length);
+      $("#importpanel").classList.remove("hidden");
+      window.scrollTo(0,0);
+    }catch(e){ alert("このファイルは読み込めませんでした。"); }
+  };
+  r.readAsText(f);
+  this.value="";
+};
+
+/* ---------- リンクで開かれた場合 ---------- */
+function checkHash(){
+  /* #q4 … 四択をそのまま始める（#q4k は混同注意の語だけ） */
+  var m4=/^#q4(k?)$/.exec(location.hash||"");
+  if(m4){
+    try{ history.replaceState(null,"",location.pathname); }catch(e){}
+    if(m4[1]==="k"){
+      var a=DATA().filter(function(c){ return c.kon.length; });
+      startQuiz(weakOrder(a,"q"), "四択・混同注意（"+a.length+"語）");
+    } else {
+      startQuiz(weakOrder(DATA(),"q"), "四択（苦手順）");
+    }
+    return;
+  }
+  /* #t=正常価格 … 用語を直接開く */
+  var mt=/^#t=(.+)$/.exec(location.hash||"");
+  if(mt){
+    var k=decodeURIComponent(mt[1]);
+    try{ history.replaceState(null,"",location.pathname); }catch(e){}
+    var i=ALL.findIndex(function(c){ return c.k===k; });
+    if(i<0){ alert("その用語（"+k+"）は見つかりませんでした。"); return; }
+    startDeck(ALL, "全語");
+    pos=i; renderCard();
+    return;
+  }
+  /* #c=第5章 鑑定評価の基本的事項 … 章の一覧を直接開く */
+  var mc=/^#c=(.+)$/.exec(location.hash||"");
+  if(mc){
+    var chName=decodeURIComponent(mc[1]);
+    try{ history.replaceState(null,"",location.pathname); }catch(e){}
+    if(!ALL.some(function(c){ return c.ch===chName; })){ alert("その章（"+chName+"）は見つかりませんでした。"); return; }
+    openList(chName);
+    return;
+  }
+  var m=/^#s=(.+)$/.exec(location.hash||"");
+  if(!m) return;
+  var ok=askImport(decodeURIComponent(m[1]));
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+  if(!ok){ alert("リンクの記録を読み取れませんでした。"); return; }
+  show("home");
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", checkHash);
+
+/* ---------- イベント ---------- */
+$("#st-tap").onclick=reveal;
+$("#f-reveal").onclick=reveal;
+$("#st-q").onclick=function(){ revealed()? hideAnswer() : reveal(); };
+[].forEach.call(document.querySelectorAll('[data-ok]'),function(b){
+  b.onclick=function(){ judge(b.getAttribute("data-ok")==="1"); };
+});
+$("#prev").onclick=$("#prev2").onclick=function(){move(-1)};
+$("#next").onclick=$("#next2").onclick=function(){move(1)};
+
+$("#go-weak").onclick=function(){ startDeck(weakOrder(DATA()), "苦手順"); };
+$("#go-all").onclick=function(){
+  var D=DATA(), i=D.findIndex(function(c){return c.id===state.last});
+  startDeck(D, "全語（条文順）");
+  if(i>0){ pos=i; renderCard(); }
+};
+$("#go-shuffle").onclick=function(){
+  var a=DATA();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  startDeck(a,"ランダム");
+};
+$("#go-q4").onclick=function(){
+  startQuiz(weakOrder(DATA(),"q"), "四択（苦手順）");
+};
+$("#go-q4k").onclick=function(){
+  var a=DATA().filter(function(c){ return c.kon.length; });
+  startQuiz(weakOrder(a,"q"), "四択・混同注意（"+a.length+"語）");
+};
+$("#q4prev").onclick=function(){ qmove(-1); };
+$("#q4next").onclick=function(){ qmove(1); };
+$("#q4mid").onclick=qadvance;
+$("#reset").onclick=function(){
+  if(!confirm("口述・四択すべての正誤の記録を消去します。よろしいですか？")) return;
+  state.hist={}; state.n={}; state.hist4={}; state.n4={};
+  state.last=null; state.last4=null;
+  save(); renderHome();
+};
+$("#toggleLines").onclick=function(){ state.lines=!state.lines; save(); applyLines(); };
+function applyLines(){
+  document.body.classList.toggle("nolines", !state.lines);
+  $("#toggleLines").classList.toggle("on", state.lines);
+}
+$("#q").oninput=function(){
+  var v=this.value.trim();
+  if(!v){ renderHome(); return; }
+  var hits=DATA().filter(function(c){
+    return c.k.indexOf(v)>=0 || c.d.indexOf(v)>=0;
+  });
+  var html='<div class="sechd">検索結果 '+hits.length+'件</div><div class="card">';
+  hits.forEach(function(c){ html+=rowHtml(c,true); });
+  html+='</div>';
+  if(!hits.length) html='<div class="empty">該当なし</div>';
+  $("#chapters").innerHTML=html;
+  bindRows("#chapters", hits, "検索結果");
+};
+
+/* キーボード：Space=原文表示 / 1=✕ 2=○ / ←→=移動。四択は 1〜4 で選択 */
+document.addEventListener("keydown",function(e){
+  if(current==="quiz"){
+    if(e.key===" "||e.key==="Enter"){ e.preventDefault(); qadvance(); return; }
+    if(e.key==="ArrowRight") qmove(1);
+    if(e.key==="ArrowLeft") qmove(-1);
+    if(/^[1-4]$/.test(e.key)) pick(parseInt(e.key,10)-1);
+    return;
+  }
+  if(current!=="study") return;
+  if(e.key===" "||e.key==="Enter"){ e.preventDefault(); if(!revealed()) reveal(); else judge(true); return; }
+  if(e.key==="ArrowRight") move(1);
+  if(e.key==="ArrowLeft") move(-1);
+  if(revealed()){
+    if(e.key==="1"||e.key==="x") judge(false);
+    if(e.key==="2"||e.key==="o") judge(true);
+  }
+});
+
+/* スワイプ */
+(function(){
+  var x0=null,y0=null;
+  document.addEventListener("touchstart",function(e){
+    if(e.target.closest("header,.footnav,.judge,.chips,.opts")) { x0=null; return; }
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    if(x0===null) return;
+    var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0;
+    x0=null;
+    if(Math.abs(dx)<60||Math.abs(dy)>50) return;
+    if(current==="study"){ dx<0?move(1):move(-1); }
+    else if(current==="quiz"){ dx<0?qmove(1):qmove(-1); }
+    else if(current==="list" && dx>0){ show("home"); }
+  },{passive:true});
+})();
+
+applyLines();
+show("home");
+checkHash();
+if(!ALL.length){ $("#chapters").innerHTML='<div class="empty">データ（teigi-data.js / teigi-kijun.js）が読み込めませんでした。</div>'; }
+})();
+</script>
+</body>
+</html>
