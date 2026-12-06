@@ -107,7 +107,15 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .text{padding:14px 16px 18px 15px;background:color-mix(in srgb,var(--accent) 4%,var(--panel));
   border-top:1px dashed var(--line);
   border-left:3px solid color-mix(in srgb,var(--accent) 50%,transparent)}
-.text p{margin:0 0 .5em;text-indent:1em}
+/* 基準の条文は青の実線、留意事項は点線の下線（受験参考書と同じ区別） */
+.text p{margin:0 0 .5em;text-indent:1em;
+  text-decoration:underline;
+  text-decoration-color:color-mix(in srgb,var(--accent) 62%,transparent);
+  text-decoration-thickness:1px; text-underline-offset:.32em;
+  text-decoration-skip-ink:none}
+.ryui .text p{text-decoration-style:dotted;
+  text-decoration-color:color-mix(in srgb,var(--ryui) 85%,transparent);
+  text-decoration-thickness:1.5px}
 .text p:last-child{margin-bottom:0}
 .text p.li{text-indent:0;padding-left:2.4em;text-indent:-2.4em;margin-bottom:.2em}
 .text p.li+p:not(.li){margin-top:.5em}
@@ -153,11 +161,12 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .chrow .chip{margin-left:2px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 2px 12px;font-size:11.5px;color:var(--sub)}
 .legend span{display:flex;align-items:center;gap:6px}
-.legend i{width:13px;height:13px;border-radius:4px;display:inline-block;border:1px solid var(--line)}
-.legend i.k{background:color-mix(in srgb,var(--accent) 22%,var(--panel));
-  border-left:3px solid color-mix(in srgb,var(--accent) 60%,transparent)}
-.legend i.r{background:color-mix(in srgb,var(--ryui) 22%,var(--panel));
-  border-left:3px dashed var(--ryui)}
+.legend{font-size:13px}
+.legend b{font-weight:400;color:var(--ink);text-decoration:underline;
+  text-decoration-thickness:1px;text-underline-offset:.3em;text-decoration-skip-ink:none}
+.legend b.k{text-decoration-color:color-mix(in srgb,var(--accent) 62%,transparent)}
+.legend b.r{text-decoration-style:dotted;text-decoration-thickness:1.5px;
+  text-decoration-color:color-mix(in srgb,var(--ryui) 85%,transparent)}
 .quote .chip{margin-bottom:4px}
 .quote{margin:0 2px 14px;padding:10px 12px;border-left:3px dashed var(--ryui);
   background:color-mix(in srgb,var(--ryui) 5%,var(--panel));border-radius:0 10px 10px 0;
@@ -184,9 +193,9 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
       本文のある見出しを押すと、その場に条文が出ます。
       留意事項は、それが対応する基準の見出しのすぐ下に「留意」の行として置いてあります。
     </div>
-    <div class="legend sans">
-      <span><i class="k"></i>基準（告示本文）</span>
-      <span><i class="r"></i>運用上の留意事項（別告示）</span>
+    <div class="legend">
+      <span><b class="k">基準（告示本文）</b></span>
+      <span><b class="r">運用上の留意事項（別告示）</b></span>
     </div>
     <div id="chapterList"></div>
     <div class="quote sans" id="ryuiLead"></div>
