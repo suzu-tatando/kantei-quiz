@@ -133,12 +133,18 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .ryui{--accent:var(--ryui)}                   /* 配色をまとめて留意事項色に */
 .ryui .text{border-left-style:dashed;border-left-width:4px}
 .ryui .text::before{
-  content:'運用上の留意事項';display:block;font-family:-apple-system,BlinkMacSystemFont,
-  "Hiragino Sans","Noto Sans JP",sans-serif;font-size:10.5px;letter-spacing:.12em;
-  color:var(--ryui);font-weight:700;margin:0 0 .5em;text-indent:0;
+  content:'運用上の留意事項';display:block;font-size:11.5px;letter-spacing:.06em;
+  color:var(--ryui);font-weight:700;margin:0 0 .6em;text-indent:0;
 }
-.seclabel{display:flex;align-items:center;gap:8px;margin:22px 2px 8px;font-size:12px;
-  color:var(--sub);font-weight:700;letter-spacing:.04em}
+.ryuislot{padding-left:13px;margin-left:3px;border-left:2px dashed color-mix(in srgb,var(--ryui) 40%,transparent)}
+.sub.ryui>.hd2{font-size:12.5px;font-weight:600;color:var(--ryui);
+  background:color-mix(in srgb,var(--ryui) 6%,transparent);gap:7px}
+.sub.ryui>button.hd2:active{background:color-mix(in srgb,var(--ryui) 14%,transparent)}
+.sub.ryui>.hd2 .t{flex:none}
+.sub.ryui>.hd2 .ref{flex:1;min-width:0;font-size:11.5px;color:var(--sub);font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.ryui>.hd2[aria-expanded="true"]{color:var(--ryui)}
+.ryui .text[data-ref]::before{content:'運用上の留意事項　' attr(data-ref)}
 .chip{
   display:inline-block;flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.7;
   padding:0 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ryui) 45%,transparent);
@@ -176,6 +182,7 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
       「不動産鑑定評価基準運用上の留意事項」（同日一部改正）の全文です。
       章を選ぶと、その章の目次が最も細かい見出しまで開いた状態で表示されます。
       本文のある見出しを押すと、その場に条文が出ます。
+      留意事項は、それが対応する基準の見出しのすぐ下に「留意」の行として置いてあります。
     </div>
     <div class="legend sans">
       <span><i class="k"></i>基準（告示本文）</span>
@@ -262,6 +269,73 @@ const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|[①-⑳]|[ア-ヺ]\s)/;
   RYUI_LEAD.forEach(t => box.appendChild(el('div', null, t)));
 })();
 
+/* ============ 留意事項を基準の見出しに結びつける ============
+   留意事項は「１．○○について」「（１）○○について」という形で基準の
+   見出しを指しているので、見出し名で突き合わせて同じ場所に差し込む。 */
+const ALIAS = {   /* 告示どうしで言い回しが違うもの */
+  '鑑定評価によって求める価格の確定': '鑑定評価によって求める価格又は賃料の種類の確定'
+};
+const nkey = s => s.replace(/[\s　]/g, '').replace(/について$/, '');
+function allNodes(root){
+  const a = [];
+  (function walk(n){ subs(n).forEach(k => { a.push(k); walk(k); }); })(root);
+  return a;
+}
+function matchNode(title, list){
+  const t = ALIAS[nkey(title)] || nkey(title);
+  let best = null, bs = 0;
+  list.forEach(k => {
+    const nt = nkey(k.t);
+    const sc = nt === t ? 100 : (nt.startsWith(t) || t.startsWith(nt)) ? 85 : 0;
+    if (sc > bs) { bs = sc; best = k; }
+  });
+  return bs >= 85 ? best : null;
+}
+const ryuiByNode = new Map();        /* 基準の見出し → 留意事項の塊 */
+const ryuiByChapter = new Map();     /* 章番号 → どの見出しにも付かない留意事項 */
+const addTo = (map, key, entry) => {
+  if (!map.has(key)) map.set(key, []);
+  map.get(key).push(entry);
+};
+(function linkRyui(){
+  BOOK.forEach((ch, ci) => {
+    const list = allNodes(ch);
+    ryuiFor(ch).forEach(it => {
+      /* 大項目そのものの本文（章全体にかかるもの。附則は見出しに対応づける） */
+      const own = paras(it);
+      if (own.length) {
+        const dest = it.ch ? null : matchNode(it.t, list);
+        const entry = {ref:it.n + (it.ch ? '' : ' ' + it.t), paras:own};
+        dest ? addTo(ryuiByNode, dest, entry) : addTo(ryuiByChapter, ci, entry);
+      }
+      subs(it).forEach(sub => {
+        const target = matchNode(sub.t, list);
+        /* 本文を「（１）○○について」で区切り、対応する見出しがあればそこへ */
+        const lead = [], blocks = [];
+        let cur = null;
+        paras(sub).forEach(t => {
+          const m = /^（([0-9０-９]{1,2})）\s*(\S.*?について)$/.exec(t);
+          if (m) { cur = {no:'（' + m[1] + '）', title:m[2], paras:[t]}; blocks.push(cur); }
+          else if (cur) cur.paras.push(t);
+          else lead.push(t);
+        });
+        const scope = target ? allNodes(target) : [];
+        const rest = [];
+        blocks.forEach(b => {
+          const dest = target && matchNode(b.title, scope);
+          if (dest) addTo(ryuiByNode, dest, {ref:it.n + sub.n + b.no, paras:b.paras});
+          else rest.push.apply(rest, b.paras);
+        });
+        const body = lead.concat(rest);
+        if (body.length) {
+          const entry = {ref:it.n + sub.n + (target ? '' : ' ' + sub.t), paras:body};
+          target ? addTo(ryuiByNode, target, entry) : addTo(ryuiByChapter, ci, entry);
+        }
+      });
+    });
+  });
+})();
+
 /* ============ 画面2：章の全文目次 ============ */
 const home = document.getElementById('home');
 const chapterView = document.getElementById('chapter');
@@ -277,6 +351,30 @@ function textBlock(list){
     box.appendChild(p);
   });
   return box;
+}
+
+/* 留意事項の行。基準の条文と同じ場所に、色と「留意」バッジで区別して置く */
+function ryuiRow(entry, level, path){
+  const box = el('div', 'sub ryui l' + Math.min(level, 5));
+  const head = el('button', 'hd2');
+  head.type = 'button'; head.setAttribute('aria-expanded', 'false');
+  head.appendChild(el('span', 'mk sans', '›'));
+  head.appendChild(el('span', 'chip sans', '留意'));
+  head.appendChild(el('span', 't', '運用上の留意事項'));
+  head.appendChild(el('span', 'ref', entry.ref));
+  const panel = el('div', 'panel');
+  const tb = textBlock(entry.paras);
+  tb.dataset.ref = entry.ref;
+  panel.appendChild(tb);
+  box.appendChild(head); box.appendChild(panel);
+  head.addEventListener('click', () => toggle(box));
+  byPath.set(path.join('.'), box);
+  return box;
+}
+function ryuiSlot(list, level, path){
+  const slot = el('div', 'ryuislot');
+  list.forEach((e, i) => slot.appendChild(ryuiRow(e, level, path.concat('r' + i))));
+  return slot;
 }
 
 /* 見出しは常に見えている。本文を持つ見出しだけが押すと開く。 */
@@ -297,6 +395,8 @@ function renderNode(node, level, path){
     head.addEventListener('click', () => toggle(box));
     byPath.set(path.join('.'), box);
   }
+  const rl = ryuiByNode.get(node);
+  if (rl) box.appendChild(ryuiSlot(rl, level + 1, path));
   const kids = subs(node);
   if (kids.length) {
     const group = el('div', 'group');
@@ -328,23 +428,11 @@ function showChapter(ci){
     byPath.set('x', box);
     card.appendChild(box);
   }
+  const chRyui = ryuiByChapter.get(ci);
+  if (chRyui) card.appendChild(ryuiSlot(chRyui, 1, ['c']));
   subs(ch).forEach((k, i) => card.appendChild(renderNode(k, 1, [i])));
   tree.appendChild(card);
 
-  /* 別告示「運用上の留意事項」。基準本文とは別のカード・別の色で示す */
-  const rs = ryuiFor(ch);
-  if (rs.length) {
-    const lab = el('div', 'seclabel sans');
-    lab.appendChild(el('span', 'chip', '留意'));
-    lab.appendChild(el('span', null, 'この章についての運用上の留意事項（別告示・平成26年5月1日一部改正）'));
-    tree.appendChild(lab);
-    const rcard = el('div', 'card ryui');
-    rs.forEach((it, i) => {
-      const title = it.ch ? '「' + it.p + '第' + it.ch + '章　' + it.t + '」について' : it.t;
-      rcard.appendChild(renderNode({n:it.n, t:title, c:it.c}, 1, ['r', i]));
-    });
-    tree.appendChild(rcard);
-  }
 
   document.getElementById('cPart').textContent = ch.p;
   document.getElementById('cName').textContent = (ch.n + ' ' + ch.t).trim();

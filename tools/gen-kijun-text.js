@@ -36,7 +36,7 @@ const RE = {
   part:    /^([総各])\s+論$/,
   chapter: /^第([０-９]+)章\s{2,}(\S.*)$/,
   section: /^第([０-９]+)節\s{1,}(\S.*)$/,
-  roman:   /^(Ⅰ|Ⅱ|Ⅲ|Ⅳ|Ⅴ|Ⅵ|Ⅶ|Ⅷ|Ⅸ|Ⅹ|ⅩⅠ|ⅩⅡ)\s{2,}(\S.*)$/,
+  roman:   /^(Ⅰ|Ⅱ|Ⅲ|Ⅳ|Ⅴ|Ⅵ|Ⅶ|Ⅷ|Ⅸ|Ⅹ|Ⅺ|Ⅻ|ⅩⅠ|ⅩⅡ)\s{2,}(\S.*)$/,
   num:     /^([0-9０-９]{1,2})．\s*(\S.*)$/,
   fusoku:  /^附\s+則(（.+）)?$/,
   pageNo:  /^[0-9０-９]{1,3}$/
@@ -147,8 +147,9 @@ lines.forEach(line => {
   if ((m = RE.roman.exec(t)))   { pushHead(3, {n:m[1],                   t:m[2].trim(), c:[]}, ind, line); return; }
   if ((m = RE.num.exec(t))) {
     const title = m[2].trim();
-    /* 「１．…という。」のように長い／文で終わるものは見出しではなく条文の項番 */
-    if (title.length <= 20 && !/[。）]$/.test(title)) {
+    /* 見出しの行は右端まで届かない。行末まで続くもの・文で終わるものは
+       見出しではなく条文の項番（「１．…という。」）とみなす */
+    if (colOf(line) < FULL && !/[。）]$/.test(title)) {
       pushHead(4, {n:Z2H(m[1]) + '．', t:title, c:[]}, ind, line); return;
     }
   }
@@ -163,7 +164,8 @@ function collapse(node){
   node.c.forEach(e => {
     if (typeof e === 'string') { out.push(e); return; }
     collapse(e);
-    if (!e.c.length) out.push((e.n ? e.n + ' ' : '') + e.t);   /* 列挙項目は親の本文に戻す */
+    /* 中身の無い「１．」は列挙なので親の本文に戻す。節・Ⅰは見出しとして残す */
+    if (!e.c.length && /^[0-9]+．$/.test(e.n || '')) out.push((e.n ? e.n + ' ' : '') + e.t);
     else out.push(e);
   });
   node.c = out;
