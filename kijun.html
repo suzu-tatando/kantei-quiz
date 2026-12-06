@@ -8,7 +8,8 @@
 <style>
 :root{
   --bg:#f4f1ea; --panel:#fffdf8; --ink:#1d2530; --sub:#6b7280; --line:#ddd6c8;
-  --accent:#2f5d8a;
+  --accent:#2f5d8a;          /* 基準（告示本文） */
+  --ryui:#9a6512;            /* 運用上の留意事項（別告示） */
   --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(30,40,60,.07);
   --radius:14px; --maxw:880px;
 }
@@ -16,6 +17,7 @@
   :root{
     --bg:#12161c; --panel:#1a2029; --ink:#e8e6e1; --sub:#98a2b3; --line:#2c3542;
     --accent:#7fb0e0;
+    --ryui:#d9a85a;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.35);
   }
 }
@@ -127,6 +129,34 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
   #home .chrow:nth-child(2n+1){border-left:none}
   #home .chrow:nth-child(n+3){border-top:1px solid var(--line)}
 }
+/* ---------- 留意事項（別告示）は色と記号で基準本文と区別する ---------- */
+.ryui{--accent:var(--ryui)}                   /* 配色をまとめて留意事項色に */
+.ryui .text{border-left-style:dashed;border-left-width:4px}
+.ryui .text::before{
+  content:'運用上の留意事項';display:block;font-family:-apple-system,BlinkMacSystemFont,
+  "Hiragino Sans","Noto Sans JP",sans-serif;font-size:10.5px;letter-spacing:.12em;
+  color:var(--ryui);font-weight:700;margin:0 0 .5em;text-indent:0;
+}
+.seclabel{display:flex;align-items:center;gap:8px;margin:22px 2px 8px;font-size:12px;
+  color:var(--sub);font-weight:700;letter-spacing:.04em}
+.chip{
+  display:inline-block;flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.7;
+  padding:0 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ryui) 45%,transparent);
+  color:var(--ryui);background:color-mix(in srgb,var(--ryui) 10%,transparent);
+}
+.chrow .chip{margin-left:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 2px 12px;font-size:11.5px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:13px;height:13px;border-radius:4px;display:inline-block;border:1px solid var(--line)}
+.legend i.k{background:color-mix(in srgb,var(--accent) 22%,var(--panel));
+  border-left:3px solid color-mix(in srgb,var(--accent) 60%,transparent)}
+.legend i.r{background:color-mix(in srgb,var(--ryui) 22%,var(--panel));
+  border-left:3px dashed var(--ryui)}
+.quote .chip{margin-bottom:4px}
+.quote{margin:0 2px 14px;padding:10px 12px;border-left:3px dashed var(--ryui);
+  background:color-mix(in srgb,var(--ryui) 5%,var(--panel));border-radius:0 10px 10px 0;
+  font-size:12.5px;line-height:1.85;color:var(--sub)}
+
 @media (prefers-reduced-motion:reduce){ .panel{transition:none} }
 </style>
 </head>
@@ -142,14 +172,22 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
   <!-- 画面1：章を選ぶ -->
   <section id="home">
     <div class="lead sans">
-      国土交通省「不動産鑑定評価基準」（平成26年5月1日一部改正）の全文です。
+      国土交通省「不動産鑑定評価基準」（平成26年5月1日一部改正）と、別告示の
+      「不動産鑑定評価基準運用上の留意事項」（同日一部改正）の全文です。
       章を選ぶと、その章の目次が最も細かい見出しまで開いた状態で表示されます。
       本文のある見出しを押すと、その場に条文が出ます。
     </div>
+    <div class="legend sans">
+      <span><i class="k"></i>基準（告示本文）</span>
+      <span><i class="r"></i>運用上の留意事項（別告示）</span>
+    </div>
     <div id="chapterList"></div>
+    <div class="quote sans" id="ryuiLead"></div>
     <div class="src sans">
       出典：国土交通省
       <a href="https://www.mlit.go.jp/common/001204083.pdf" target="_blank" rel="noopener">不動産鑑定評価基準（PDF）</a>
+      ／
+      <a href="https://www.mlit.go.jp/common/001204077.pdf" target="_blank" rel="noopener">同 運用上の留意事項（PDF）</a>
     </div>
   </section>
 
@@ -169,9 +207,15 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 </main>
 
 <script src="kijun-text.js"></script>
+<script src="kijun-ryui.js"></script>
 <script>
 'use strict';
 const BOOK = window.KIJUN_TEXT || [];
+const RYUI = window.KIJUN_RYUI || [];          /* 別告示「運用上の留意事項」 */
+const RYUI_LEAD = window.KIJUN_RYUI_LEAD || [];
+/* 留意事項の大項目は「総論第○章」単位。章から引けるようにしておく */
+const ryuiFor = ch => RYUI.filter(r => ch.p === '附則' ? r.p === '附則'
+                                                      : (r.p === ch.p && '第' + r.ch + '章' === ch.n));
 
 function el(tag, cls, text){
   const e = document.createElement(tag);
@@ -204,10 +248,18 @@ const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|[①-⑳]|[ア-ヺ]\s)/;
       const unit = /節$/.test(kids[0].n) ? '節' : (/^附則/.test(kids[0].n) ? '本' : '項');
       row.appendChild(el('span', 'n sans', kids.length + unit));
     }
+    if (ryuiFor(ch).length) row.appendChild(el('span', 'chip sans', '留意'));
     row.appendChild(el('span', 'ar sans', '›'));
     row.addEventListener('click', () => { location.hash = 'c' + i; });
     card.appendChild(row);
   });
+})();
+
+(function renderRyuiLead(){
+  const box = document.getElementById('ryuiLead');
+  if (!RYUI_LEAD.length) { box.remove(); return; }
+  box.appendChild(el('div', 'chip sans', '留意'));
+  RYUI_LEAD.forEach(t => box.appendChild(el('div', null, t)));
 })();
 
 /* ============ 画面2：章の全文目次 ============ */
@@ -279,6 +331,21 @@ function showChapter(ci){
   subs(ch).forEach((k, i) => card.appendChild(renderNode(k, 1, [i])));
   tree.appendChild(card);
 
+  /* 別告示「運用上の留意事項」。基準本文とは別のカード・別の色で示す */
+  const rs = ryuiFor(ch);
+  if (rs.length) {
+    const lab = el('div', 'seclabel sans');
+    lab.appendChild(el('span', 'chip', '留意'));
+    lab.appendChild(el('span', null, 'この章についての運用上の留意事項（別告示・平成26年5月1日一部改正）'));
+    tree.appendChild(lab);
+    const rcard = el('div', 'card ryui');
+    rs.forEach((it, i) => {
+      const title = it.ch ? '「' + it.p + '第' + it.ch + '章　' + it.t + '」について' : it.t;
+      rcard.appendChild(renderNode({n:it.n, t:title, c:it.c}, 1, ['r', i]));
+    });
+    tree.appendChild(rcard);
+  }
+
   document.getElementById('cPart').textContent = ch.p;
   document.getElementById('cName').textContent = (ch.n + ' ' + ch.t).trim();
   hTitle.textContent = (ch.p === '総論' ? '総論 ' : ch.p === '各論' ? '各論 ' : '') + (ch.n + ' ' + ch.t).trim();
@@ -316,7 +383,7 @@ function close(node){
 function open(node, scroll){
   if (isOpen(node)) return;
   tree.querySelectorAll('.sub').forEach(n => { if (n !== node) close(n); });
-  const p = panelOf(node), card = tree.firstElementChild;
+  const p = panelOf(node), card = node.closest('.card') || tree.firstElementChild;
   p.style.setProperty('--out', '0px');       /* 階層のインデントぶん左へ出して幅いっぱいに */
   const out = p.getBoundingClientRect().left - card.getBoundingClientRect().left - 1;
   p.style.setProperty('--out', Math.max(0, out) + 'px');
