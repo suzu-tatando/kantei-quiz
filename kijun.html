@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a3a">
+<title>鑑定評価基準 目次ビューア</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1d2530; --sub:#6b7280; --line:#ddd6c8;
+  --accent:#2f5d8a; --accent2:#a8632c;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(30,40,60,.07);
+  --radius:14px; --maxw:860px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12161c; --panel:#1a2029; --ink:#e8e6e1; --sub:#98a2b3; --line:#2c3542;
+    --accent:#7fb0e0; --accent2:#e0a86a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif JP",serif;
+  font-size:16px; line-height:1.9; -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+button{font-family:inherit;color:inherit}
+.sans{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+.hidden{display:none !important}
+
+/* ---------- header ---------- */
+header{
+  position:sticky; top:0; z-index:50;
+  background:color-mix(in srgb,var(--panel) 92%, transparent);
+  backdrop-filter:saturate(1.4) blur(10px);
+  border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top);
+}
+.hd{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:52px}
+.hd h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.02em;flex:1;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{
+  border:1px solid var(--line);background:var(--panel);border-radius:10px;
+  padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap;line-height:1.6;
+  text-decoration:none;color:inherit;flex:none;
+}
+.iconbtn:active{transform:scale(.96)}
+.iconbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+main{max-width:var(--maxw);margin:0 auto;padding:14px 14px 90px}
+
+.lead{color:var(--sub);font-size:12.5px;line-height:1.8;margin:2px 2px 12px}
+.legend{display:flex;gap:16px;font-size:11px;color:var(--sub);padding:0 2px 12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:26px;height:0;border-top:2px solid var(--accent)}
+.legend i.dd{border-top:2px dashed var(--accent2)}
+
+.partlabel{margin:20px 0 8px;font-size:12px;letter-spacing:.14em;color:var(--sub);font-weight:700}
+.partlabel.first{margin-top:4px}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;margin-bottom:10px;
+}
+
+/* ---------- 章一覧 ---------- */
+.chrow{
+  display:flex;align-items:center;gap:12px;width:100%;
+  background:transparent;border:none;text-align:left;cursor:pointer;color:inherit;
+  padding:14px 16px;font-size:15px;line-height:1.6;
+}
+.chrow+.chrow{border-top:1px solid var(--line)}
+.chrow:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.chrow .t{flex:1;min-width:0}
+.chrow .n{font-size:11px;color:var(--sub);letter-spacing:.06em;flex:none}
+.chrow .ar{color:var(--sub);font-size:17px;flex:none}
+
+/* ---------- 章の中の目次 ---------- */
+.chtitle{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px;
+}
+.chtitle .p{font-size:11px;letter-spacing:.14em;color:var(--sub);margin-bottom:2px}
+.chtitle h2{margin:0;font-size:17px;line-height:1.6;font-weight:600}
+
+.node>.row{
+  display:flex;align-items:flex-start;gap:9px;width:100%;
+  background:transparent;border:none;text-align:left;cursor:pointer;color:inherit;
+  padding:12px 14px;font-size:15px;line-height:1.6;
+}
+.node>.row:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.node+.node{border-top:1px solid var(--line)}
+.node>.row .tw{flex:1;min-width:0}
+.node>.row .num{font-size:11px;color:var(--sub);letter-spacing:.06em;flex:none;margin-top:.45em;font-weight:400}
+.node>.row .mk{flex:none;width:1em;text-align:center;color:var(--sub);font-size:12px;margin-top:.35em;
+  transition:transform .22s ease}
+.node>.row[aria-expanded="true"]>.mk{transform:rotate(90deg);color:var(--accent)}
+.node>.row[aria-expanded="true"]{color:var(--accent);font-weight:600}
+.lv1>.row{font-size:15px;font-weight:600;padding:13px 16px}
+.lv2>.row{font-size:14.5px}
+.qid{flex:none;font-size:10.5px;color:var(--sub);border:1px solid var(--line);border-radius:6px;
+  padding:0 6px;margin-top:.45em;min-width:42px;text-align:center;line-height:1.7}
+.leaf>.row[aria-expanded="true"] .qid{border-color:var(--accent);color:var(--accent)}
+
+/* 伸縮スペース */
+.panel{max-height:0;overflow:hidden;transition:max-height .28s cubic-bezier(.22,.61,.36,1)}
+.panel>.inner{border-top:1px dashed var(--line)}
+.group{padding-left:12px;background:color-mix(in srgb,var(--accent) 3%,transparent)}
+.node>.panel>.inner>.group{border-left:2px solid color-mix(in srgb,var(--accent) 28%,transparent)}
+
+/* ---------- 文言 ---------- */
+.text{padding:14px 16px 18px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.text .caption{font-size:11px;color:var(--sub);letter-spacing:.06em;margin-bottom:8px}
+.text p{margin:0 0 .55em;text-indent:1em}
+.text p:last-child{margin-bottom:0}
+.text p.ni{text-indent:0}
+.text p.n{text-indent:0;padding-left:2.1em;text-indent:-2.1em}
+.text p.n2{text-indent:0;padding-left:3.4em}
+.text .h{font-weight:600;text-indent:0;margin-top:.8em}
+
+/* 実線=基準 / 点線=留意事項 */
+u.s,u.d{text-decoration-line:underline;text-decoration-skip-ink:none;
+  text-underline-offset:.22em;text-decoration-thickness:1.5px}
+u.s{text-decoration-style:solid;text-decoration-color:var(--accent)}
+u.d{text-decoration-style:dotted;text-decoration-color:var(--accent2);text-decoration-thickness:2px}
+body.nolines u.s,body.nolines u.d{text-decoration-line:none}
+
+.navfoot{display:flex;gap:8px;margin-top:14px}
+.navfoot button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:11px;
+  padding:12px 0;font-size:14px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.navfoot button:active{opacity:.75}
+.navfoot button[disabled]{opacity:.35}
+
+@media (min-width:820px){
+  body{font-size:17px}
+  main{padding:20px 22px 90px}
+  .hd{padding:12px 22px}
+  #home .card{display:grid;grid-template-columns:1fr 1fr}
+  #home .chrow+.chrow{border-top:none;border-left:1px solid var(--line)}
+  #home .chrow:nth-child(2n+1){border-left:none}
+  #home .chrow:nth-child(n+3){border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){
+  .panel,.node>.row .mk{transition:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <a class="iconbtn sans" id="btnBack" href="index.html">← 戻る</a>
+    <h1 class="sans" id="hTitle">鑑定評価基準 目次</h1>
+    <button class="iconbtn sans" id="btnLines">線</button>
+  </div>
+</header>
+
+<main>
+  <!-- 画面1：章を選ぶ -->
+  <section id="home">
+    <div class="lead sans">章を選ぶと、その章の目次（節 › 項）が開きます。いちばん下の項目を押すと、その場に基準の文言が表示されます。</div>
+    <div id="chapterList"></div>
+  </section>
+
+  <!-- 画面2：その章の目次 -->
+  <section id="chapter" class="hidden">
+    <div class="chtitle">
+      <div class="p sans" id="cPart"></div>
+      <h2 id="cName"></h2>
+    </div>
+    <div class="legend sans">
+      <span><i></i>実線＝基準に記載</span>
+      <span><i class="dd"></i>点線＝留意事項に記載</span>
+      <span>無印＝解説</span>
+    </div>
+    <div id="tree"></div>
+    <div class="navfoot sans">
+      <button id="btnPrev">‹ 前の章</button>
+      <button id="btnList">章一覧</button>
+      <button id="btnNext">次の章 ›</button>
+    </div>
+  </section>
+</main>
+
+<script src="checkbook-data.js"></script>
+<script>
+'use strict';
+const DATA = window.CHECKBOOK_DATA || [];
+
+/* ============ 目次ツリーを組む ============
+   章 → 節（Ⅰ．…） → 小項目（1．…） → 条文項目（基準の文言） */
+function buildChapters(){
+  const chapters = [], cmap = new Map();
+  DATA.forEach(q => {
+    let ch = cmap.get(q.part + '|' + q.ch);
+    if (!ch) {
+      ch = {part:q.part, name:q.ch, children:[], map:new Map(), items:0, index:chapters.length};
+      cmap.set(q.part + '|' + q.ch, ch); chapters.push(ch);
+    }
+    const path = String(q.sec || '').split('／').map(s => s.trim()).filter(Boolean);
+    let cur = ch;
+    path.forEach(seg => {
+      let next = cur.map.get(seg);
+      if (!next) { next = {name:seg, children:[], map:new Map(), items:0}; cur.map.set(seg, next); cur.children.push(next); }
+      cur = next;
+    });
+    cur.children.push({name:q.title, q:q, leaf:true});
+  });
+  const walk = n => n.leaf ? 1 : (n.items = n.children.reduce((s,c) => s + walk(c), 0));
+  chapters.forEach(walk);
+  return chapters;
+}
+const CHAPTERS = buildChapters();
+const QCH = new Map();                       // Q番号 → 章
+CHAPTERS.forEach(c => DATA.forEach(q => { if (q.part === c.part && q.ch === c.name) QCH.set(q.id, c); }));
+
+/* ============ 共通 ============ */
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ============ 画面1：章一覧 ============ */
+const chapterList = document.getElementById('chapterList');
+(function renderHome(){
+  let part = null, card = null, first = true;
+  CHAPTERS.forEach(ch => {
+    if (ch.part !== part) {
+      part = ch.part;
+      const lb = el('div', 'partlabel sans' + (first ? ' first' : ''), esc(part));
+      first = false;
+      chapterList.appendChild(lb);
+      card = el('div', 'card');
+      chapterList.appendChild(card);
+    }
+    const row = el('button', 'chrow');
+    row.type = 'button';
+    row.appendChild(el('span', 't', esc(ch.name)));
+    row.appendChild(el('span', 'n sans', ch.items + '項'));
+    row.appendChild(el('span', 'ar sans', '›'));
+    row.addEventListener('click', () => { location.hash = 'c' + ch.index; });
+    card.appendChild(row);
+  });
+})();
+
+/* ============ 画面2：章の目次 ============ */
+const home = document.getElementById('home');
+const chapterView = document.getElementById('chapter');
+const tree = document.getElementById('tree');
+const hTitle = document.getElementById('hTitle');
+const btnBack = document.getElementById('btnBack');
+let byId = new Map();                        // Q番号 → leaf 要素（表示中の章のみ）
+
+function renderNode(node, level){
+  const wrap = el('div', 'node lv' + level + (node.leaf ? ' leaf' : ''));
+  const row = el('button', 'row');
+  row.type = 'button';
+  row.setAttribute('aria-expanded', 'false');
+
+  if (node.leaf) {
+    row.appendChild(el('span', 'qid sans', esc(node.q.id)));
+    row.appendChild(el('span', 'tw', esc(node.name)));
+  } else {
+    row.appendChild(el('span', 'mk sans', '›'));
+    row.appendChild(el('span', 'tw', esc(node.name)));
+    row.appendChild(el('span', 'num sans', node.items + '項'));
+  }
+
+  const panel = el('div', 'panel');
+  const inner = el('div', 'inner');
+  panel.appendChild(inner);
+
+  if (node.leaf) {
+    const t = el('div', 'text');
+    if (node.q.sec) t.appendChild(el('div', 'caption sans', esc(node.q.sec)));
+    t.appendChild(el('div', 'bd', node.q.body));
+    inner.appendChild(t);
+    byId.set(node.q.id, wrap);
+  } else {
+    const group = el('div', 'group');
+    node.children.forEach(c => group.appendChild(renderNode(c, level + 1)));
+    inner.appendChild(group);
+  }
+
+  row.addEventListener('click', () => toggle(wrap));
+  wrap.appendChild(row);
+  wrap.appendChild(panel);
+  return wrap;
+}
+
+let current = null;
+function showChapter(ch, scrollTop){
+  current = ch;
+  byId = new Map();
+  tree.textContent = '';
+  const card = el('div', 'card');
+  ch.children.forEach(c => card.appendChild(renderNode(c, 1)));
+  tree.appendChild(card);
+
+  document.getElementById('cPart').textContent = ch.part;
+  document.getElementById('cName').textContent = ch.name;
+  hTitle.textContent = ch.name;
+  btnBack.textContent = '← 章一覧';
+  btnBack.href = '#';
+  home.classList.add('hidden');
+  chapterView.classList.remove('hidden');
+
+  document.getElementById('btnPrev').disabled = ch.index === 0;
+  document.getElementById('btnNext').disabled = ch.index === CHAPTERS.length - 1;
+  if (scrollTop !== false) window.scrollTo(0, 0);
+}
+function showHome(){
+  current = null;
+  chapterView.classList.add('hidden');
+  home.classList.remove('hidden');
+  hTitle.textContent = '鑑定評価基準 目次';
+  btnBack.textContent = '← 戻る';
+  btnBack.href = 'index.html';
+  window.scrollTo(0, 0);
+}
+
+/* ============ 伸縮（アコーディオン） ============ */
+const rowOf   = n => n.firstElementChild;
+const panelOf = n => n.lastElementChild;
+const isOpen  = n => !!n && rowOf(n).getAttribute('aria-expanded') === 'true';
+
+function openPanel(p){
+  p.style.maxHeight = p.scrollHeight + 'px';
+  clearTimeout(p._t);                        // transitionend を取り逃した場合の保険
+  p._t = setTimeout(() => { if (isOpen(p.parentElement)) p.style.maxHeight = 'none'; }, 340);
+}
+function closePanel(p, instant){
+  if (instant) { p.style.transition = 'none'; p.style.maxHeight = '0px'; p.offsetHeight; p.style.transition = ''; return; }
+  if (p.style.maxHeight === 'none' || p.style.maxHeight === '') p.style.maxHeight = p.scrollHeight + 'px';
+  p.offsetHeight;                            // reflow してから閉じる
+  p.style.maxHeight = '0px';
+}
+/* 開き終わったら auto にしておく（入れ子が開いても親が追従する） */
+document.addEventListener('transitionend', e => {
+  if (e.propertyName !== 'max-height' || !e.target.classList || !e.target.classList.contains('panel')) return;
+  if (isOpen(e.target.parentElement)) e.target.style.maxHeight = 'none';
+});
+/* 開いている先祖のパネルは auto に戻す（入れ子を開いたときに切り取られないように） */
+function liftAncestors(node){
+  let a = node.parentElement && node.parentElement.closest('.node');
+  while (a) {
+    if (isOpen(a)) panelOf(a).style.maxHeight = 'none';
+    a = a.parentElement && a.parentElement.closest('.node');
+  }
+}
+function close(node){
+  if (!isOpen(node)) return;
+  rowOf(node).setAttribute('aria-expanded', 'false');
+  panelOf(node).querySelectorAll('.node').forEach(d => {   /* 中で開いていたものも畳む */
+    if (isOpen(d)) { rowOf(d).setAttribute('aria-expanded', 'false'); closePanel(panelOf(d), true); }
+  });
+  closePanel(panelOf(node));
+}
+function open(node, scroll){
+  if (isOpen(node)) return;
+  Array.prototype.forEach.call(node.parentElement.children, sib => {   /* 同じ階層の兄弟は閉じる */
+    if (sib !== node && sib.classList.contains('node')) close(sib);
+  });
+  liftAncestors(node);
+  rowOf(node).setAttribute('aria-expanded', 'true');
+  openPanel(panelOf(node));
+  if (scroll !== false) bringIntoView(node);
+}
+function toggle(node){ isOpen(node) ? close(node) : open(node); }
+
+function bringIntoView(node){
+  setTimeout(() => {
+    const top  = rowOf(node).getBoundingClientRect().top;
+    const head = document.querySelector('header').getBoundingClientRect().height + 6;
+    const need = top < head || top + Math.min(panelOf(node).scrollHeight, 160) > window.innerHeight;
+    if (need) window.scrollTo({top: window.scrollY + top - head, behavior:'smooth'});
+  }, 40);
+}
+
+/* ============ 画面遷移（#c3 ＝章, #Q12 ＝条文項目） ============ */
+function openLeaf(id){
+  const leaf = byId.get(id);
+  if (!leaf) return;
+  const chain = [];
+  for (let n = leaf; n; n = n.parentElement.closest('.node')) chain.unshift(n);
+  chain.forEach((n, i) => open(n, i === chain.length - 1));
+}
+function route(){
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  let m;
+  if ((m = /^c(\d+)$/.exec(h))) {
+    const ch = CHAPTERS[+m[1]];
+    if (ch) { showChapter(ch); return; }
+  }
+  if ((m = /^(Q\d+)$/i.exec(h))) {
+    const id = m[1].toUpperCase(), ch = QCH.get(id);
+    if (ch) { showChapter(ch); openLeaf(id); return; }
+  }
+  showHome();
+}
+window.addEventListener('hashchange', route);
+btnBack.addEventListener('click', e => {
+  if (current) { e.preventDefault(); history.length > 1 ? history.back() : (location.hash = ''); }
+});
+document.getElementById('btnList').addEventListener('click', () => { location.hash = ''; });
+document.getElementById('btnPrev').addEventListener('click', () => { if (current && current.index > 0) location.hash = 'c' + (current.index - 1); });
+document.getElementById('btnNext').addEventListener('click', () => { if (current && current.index < CHAPTERS.length - 1) location.hash = 'c' + (current.index + 1); });
+route();
+
+/* ============ 下線の表示切替 ============ */
+const btnLines = document.getElementById('btnLines');
+const LS = 'kijun-nolines';
+function applyLines(){
+  const off = localStorage.getItem(LS) === '1';
+  document.body.classList.toggle('nolines', off);
+  btnLines.classList.toggle('on', !off);
+  btnLines.textContent = off ? '線 ✕' : '線';
+}
+btnLines.addEventListener('click', () => {
+  localStorage.setItem(LS, localStorage.getItem(LS) === '1' ? '0' : '1');
+  applyLines();
+});
+applyLines();
+</script>
+</body>
+</html>
