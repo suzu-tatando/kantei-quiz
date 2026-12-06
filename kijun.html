@@ -390,8 +390,11 @@ function bringIntoView(node){
 }
 
 /* ============ 画面遷移（#c3 ＝章, #Q12 ＝条文項目） ============ */
+let lastRoute = null;
 function route(){
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (h === lastRoute) return;               /* hashchange と popstate の二重呼び出しを避ける */
+  lastRoute = h;
   let m;
   if ((m = /^c(\d+)$/.exec(h))) {
     const ch = CHAPTERS[+m[1]];
@@ -404,10 +407,15 @@ function route(){
   showHome();
 }
 window.addEventListener('hashchange', route);
-btnBack.addEventListener('click', e => {
-  if (current) { e.preventDefault(); history.length > 1 ? history.back() : (location.hash = ''); }
-});
-document.getElementById('btnList').addEventListener('click', () => { location.hash = ''; });
+window.addEventListener('popstate', route);
+/* 章一覧へ戻る。直前に見ていた章ではなく、必ず一覧を出す */
+function goList(){
+  if (location.hash) history.pushState(null, '', location.pathname + location.search);
+  lastRoute = '';
+  showHome();
+}
+btnBack.addEventListener('click', e => { if (current) { e.preventDefault(); goList(); } });
+document.getElementById('btnList').addEventListener('click', goList);
 document.getElementById('btnPrev').addEventListener('click', () => { if (current && current.index > 0) location.hash = 'c' + (current.index - 1); });
 document.getElementById('btnNext').addEventListener('click', () => { if (current && current.index < CHAPTERS.length - 1) location.hash = 'c' + (current.index + 1); });
 route();
