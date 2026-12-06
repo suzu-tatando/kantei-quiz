@@ -118,8 +118,10 @@ main{max-width:var(--maxw);margin:0 auto;padding:14px 14px 90px}
 
 /* ---------- 文言 ---------- */
 /* 文言は階層のインデントぶん左へ出して、画面幅いっぱいで読めるようにする */
-.text{padding:14px 16px 18px;background:color-mix(in srgb,var(--accent) 4%,transparent);
-  border-top:1px dashed var(--line)}
+/* 背景は不透明にする（透けると階層の縦線が文字に重なる） */
+.text{padding:14px 16px 18px 15px;background:color-mix(in srgb,var(--accent) 4%,var(--panel));
+  border-top:1px dashed var(--line);
+  border-left:3px solid color-mix(in srgb,var(--accent) 50%,transparent)}
 .text p{margin:0 0 .55em;text-indent:1em}
 .text p:last-child{margin-bottom:0}
 .text p.ni{text-indent:0}
