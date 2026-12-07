@@ -47,25 +47,29 @@ function flushRun(){
   run.forEach(r => { byInd[r.ind] = Math.max(byInd[r.ind] || 0, width(r.text)); });
   const WRUN = Math.max(...run.map(r => width(r.text)));
 
+  /* 「①○○について」のような見出し行は、前後の本文とつなげない */
+  const HEAD = t => MARK.test(t) && /について$/.test(t) && t.length <= 60;
   const paras = [];
-  let kind = null, headInd = 0, prevFull = false;
+  let kind = null, headInd = 0, prevFull = false, prevHead = false;
   run.forEach(r => {
     const mark = MARK.test(r.text);
     const last = paras.length ? paras[paras.length - 1] : '';
     let cont;
-    if (!paras.length || mark || !prevFull) cont = false;
+    if (!paras.length || mark || !prevFull || prevHead || HEAD(r.text)) cont = false;
     else if (kind === 'item') cont = r.ind >= headInd + 2;
     else cont = r.ind < headInd || (r.ind === headInd && !/[。）」』]$/.test(last));
     if (cont) paras[paras.length - 1] += r.text;
     else { paras.push(r.text); kind = mark ? 'item' : 'body'; headInd = r.ind; }
     const w = width(r.text);
     prevFull = w >= (byInd[r.ind] || 0) - 3 && w >= WRUN * 0.6;
+    prevHead = HEAD(r.text);
   });
   const c = target.c;
   paras.forEach((p, i) => {
     const prev = c.length ? c[c.length - 1] : null;
     const wrapped = typeof prev === 'string' && !/[。）」』：]$/.test(prev) &&
-                    prev.length > 20 && !/^[・①-⑳（(アイウエオ]/.test(prev);
+                    prev.length > 20 && !/^[・①-⑳（(アイウエオ]/.test(prev) &&
+                    !/について$/.test(prev) && !HEAD(p);
     if (i === 0 && wrapped) c[c.length - 1] = prev + p;
     else c.push(p);
   });

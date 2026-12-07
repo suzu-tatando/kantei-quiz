@@ -113,7 +113,13 @@ function pushHead(lv, node, ind, line){
   if (colOf(line) >= FULL) pendingTitle = node;   /* 行末で切れている見出し */
 }
 
-lines.forEach(line => {
+/* 次の空でない行の字下げ */
+function nextIndent(i){
+  for (let j = i + 1; j < lines.length; j++) if (trim(lines[j])) return indentOf(lines[j]);
+  return -1;
+}
+
+lines.forEach((line, li) => {
   const t = trim(line);
   if (!t) { flushRun(); return; }
   if (RE.pageNo.test(t)) { flushRun(); return; }
@@ -147,9 +153,13 @@ lines.forEach(line => {
   if ((m = RE.roman.exec(t)))   { pushHead(3, {n:m[1],                   t:m[2].trim(), c:[]}, ind, line); return; }
   if ((m = RE.num.exec(t))) {
     const title = m[2].trim();
-    /* 見出しの行は右端まで届かない。行末まで続くもの・文で終わるものは
-       見出しではなく条文の項番（「１．…という。」）とみなす */
-    if (colOf(line) < FULL && !/[。）]$/.test(title)) {
+    /* 見出しの行は右端まで届かない。行末まで続くものは条文の項番
+       （「１．…という。」）だが、右端まで届く長い見出しもあるので、
+       次の行が見出し文と同じ桁から始まる＝新しい段落のときは見出しとみなす */
+    const col = line.replace(/\f/g, ' ').indexOf(title.slice(0, 6));
+    const isHead = !/[。）]$/.test(title) &&
+                   (colOf(line) < FULL || nextIndent(li) === col);
+    if (isHead) {
       pushHead(4, {n:Z2H(m[1]) + '．', t:title, c:[]}, ind, line); return;
     }
   }
