@@ -1,0 +1,213 @@
+/* 不動産鑑定評価基準（国土交通省 平成26年5月1日一部改正）の公式PDFから
+   章・節・Ⅰ・１．の階層つき全文データ kijun-text.js を生成する。
+
+   使い方:
+     curl -o /tmp/kijun.pdf https://www.mlit.go.jp/common/001204083.pdf
+     pdftotext -layout -enc UTF-8 /tmp/kijun.pdf /tmp/kijun.txt
+     node tools/gen-kijun-text.js /tmp/kijun.txt
+
+   pdftotext -layout は行頭の字下げを残すので、段落の先頭（1字下げ）と
+   折り返しの続き行を字下げの深さで見分けられる。 */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const SRC = process.argv[2] || '/tmp/kijun.txt';
+const OUT = path.join(__dirname, '..', 'kijun-text.js');
+
+const raw = fs.readFileSync(SRC, 'utf8').split('\n');
+
+/* ---------- 目次を読み飛ばし、本文（「総　論」の扉）から始める ---------- */
+/* 目次の行は「……… 12」とリーダーが入る。最後のリーダー行より後ろが本文。 */
+let start = 0;
+raw.forEach((l, i) => { if (/\.{5,}/.test(l)) start = i + 1; });
+const lines = raw.slice(start);
+
+/* ---------- 行の種類 ---------- */
+const Z2H = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const indentOf = s => s.replace(/\f/g, ' ').match(/^ */)[0].length;
+/* 全角1・半角0.5で数えた行幅。1行は約46桁で折り返される。 */
+const colOf = s => [...s.replace(/\f/g, ' ').replace(/\s+$/, '')]
+  .reduce((a, c) => a + (/[\x00-\xff]/.test(c) ? 0.5 : 1), 0);
+const FULL = 36;        /* これ以上の行は右端まで達している＝次行へ続く */
+const trim = s => s.replace(/\f/g, '').trim();
+
+const RE = {
+  part:    /^([総各])\s+論$/,
+  chapter: /^第([０-９]+)章\s{2,}(\S.*)$/,
+  section: /^第([０-９]+)節\s{1,}(\S.*)$/,
+  roman:   /^(Ⅰ|Ⅱ|Ⅲ|Ⅳ|Ⅴ|Ⅵ|Ⅶ|Ⅷ|Ⅸ|Ⅹ|Ⅺ|Ⅻ|ⅩⅠ|ⅩⅡ)\s{2,}(\S.*)$/,
+  num:     /^([0-9０-９]{1,2})．\s*(\S.*)$/,
+  fusoku:  /^附\s+則(（.+）)?$/,
+  pageNo:  /^[0-9０-９]{1,3}$/
+};
+
+/* ---------- 木を組む ---------- */
+const book = [];                       // 章の配列
+let part = '総論', chapter = null, fusoku = null;
+const stack = [];                      // [{lv, node}] lv: 2=節 3=Ⅰ 4=１．
+let run = [];                          // 連続する本文行
+
+function container(){ return stack.length ? stack[stack.length - 1].node : chapter; }
+
+function flushRun(){
+  if (!run.length || !container()) { run = []; return; }
+  const base = Math.min(...run.map(r => r.ind));
+  /* 「１．…」が中身の無い列挙として続いている最中の本文（列挙のあとの
+     「なお書き」など）は、その項目ではなく親に属する */
+  const bare = x => x && typeof x === 'object' && /^[0-9]+．$/.test(x.n) && !x.c.length;
+  let depth = stack.length;
+  while (depth > 0) {
+    const top = stack[depth - 1].node;
+    if (!bare(top)) break;                       /* 中身がある項目なら、そこに入れる */
+    const sibs = (depth > 1 ? stack[depth - 2].node : chapter).c;
+    if (!bare(sibs[sibs.indexOf(top) - 1])) break;   /* 直前も空の列挙なら、列挙の続きではなく親の本文 */
+    depth--;
+  }
+  const target = depth ? stack[depth - 1].node : chapter;
+  /* 段落の切れ目。
+     本文  … 書き出しが1字下がり、折り返しはそれより浅い位置。
+     列挙  … 「（１）」「①」が浅い位置から始まり、折り返しは深く下がる。
+     どちらも、前の行が右端まで達していなければそこで段落は終わり。 */
+  const MARK = /^([0-9０-９]{1,2}．|（[0-9０-９]{1,2}）|[①-⑳]|[ア-ヺ][\s　]{2,})/;
+  const width = s => [...s].reduce((a, c) => a + (/[\x00-\xff]/.test(c) ? 0.5 : 1), 0);
+  const byInd = {};
+  run.forEach(r => { byInd[r.ind] = Math.max(byInd[r.ind] || 0, width(r.text)); });
+  const WRUN = Math.max(...run.map(r => width(r.text)));
+
+  const paras = [];
+  let kind = null, headInd = 0, prevFull = false;
+  run.forEach(r => {
+    const mark = MARK.test(r.text);
+    const last = paras.length ? paras[paras.length - 1] : '';
+    let cont;
+    if (!paras.length || mark || !prevFull) cont = false;
+    else if (kind === 'item') cont = r.ind >= headInd + 2;              /* 列挙のぶら下げ */
+    else cont = r.ind < headInd || (r.ind === headInd && !/[。）」』]$/.test(last));
+    if (cont) paras[paras.length - 1] += r.text;
+    else { paras.push(r.text); kind = mark ? 'item' : 'body'; headInd = r.ind; }
+    const w = width(r.text);
+    prevFull = w >= (byInd[r.ind] || 0) - 3 && w >= WRUN * 0.6;
+  });
+  const c = target.c;
+  paras.forEach((p, i) => {
+    const prev = c.length ? c[c.length - 1] : null;
+    /* 改ページ等で切れた文は前の段落につなぐ */
+    const wrapped = typeof prev === 'string' && !/[。）」』：]$/.test(prev) &&
+                    prev.length > 20 && !/^[・①-⑳（(アイウエオ]/.test(prev);
+    if (i === 0 && wrapped) c[c.length - 1] = prev + p;
+    else c.push(p);
+  });
+  run = [];
+}
+let pendingTitle = null;   /* 見出しが右端で折り返しているときの続き待ち */
+function push(lv, node, ind){
+  flushRun();
+  while (stack.length && stack[stack.length - 1].lv >= lv) stack.pop();
+  (container() || chapter).c.push(node);
+  stack.push({lv, node, ind});
+}
+
+function pushHead(lv, node, ind, line){
+  push(lv, node, ind);
+  if (colOf(line) >= FULL) pendingTitle = node;   /* 行末で切れている見出し */
+}
+
+/* 次の空でない行の字下げ */
+function nextIndent(i){
+  for (let j = i + 1; j < lines.length; j++) if (trim(lines[j])) return indentOf(lines[j]);
+  return -1;
+}
+
+lines.forEach((line, li) => {
+  const t = trim(line);
+  if (!t) { flushRun(); return; }
+  if (RE.pageNo.test(t)) { flushRun(); return; }
+
+  /* 直前の見出しが行末で切れている場合、続きの短い行は見出しの一部 */
+  if (pendingTitle) {
+    const cont = colOf(line) < FULL && !/[。）]$/.test(t) &&
+                 !RE.section.test(t) && !RE.roman.test(t) && !RE.num.test(t) &&
+                 !RE.chapter.test(t) && !RE.part.test(t) && !RE.fusoku.test(t);
+    const node = pendingTitle; pendingTitle = null;
+    if (cont) { node.t += t; return; }
+  }
+
+  let m;
+  if ((m = RE.part.exec(t))) { flushRun(); part = m[1] === '総' ? '総論' : '各論'; stack.length = 0; return; }
+  if ((m = RE.fusoku.exec(t))) {
+    flushRun(); stack.length = 0;
+    if (!fusoku) { fusoku = {p:'附則', n:'附則', t:'', c:[]}; book.push(fusoku); }
+    chapter = fusoku;
+    push(2, {n:'附則', t:(m[1] || '').replace(/[（）]/g, ''), c:[]}, 0);
+    return;
+  }
+  if ((m = RE.chapter.exec(t))) {
+    flushRun(); stack.length = 0;
+    chapter = {p:part, n:'第' + Z2H(m[1]) + '章', t:m[2].trim(), c:[]};
+    book.push(chapter); return;
+  }
+  if (!chapter) return;
+  const ind = indentOf(line);
+  if ((m = RE.section.exec(t))) { pushHead(2, {n:'第' + Z2H(m[1]) + '節', t:m[2].trim(), c:[]}, ind, line); return; }
+  if ((m = RE.roman.exec(t)))   { pushHead(3, {n:m[1],                   t:m[2].trim(), c:[]}, ind, line); return; }
+  if ((m = RE.num.exec(t))) {
+    const title = m[2].trim();
+    /* 見出しの行は右端まで届かない。行末まで続くものは条文の項番
+       （「１．…という。」）だが、右端まで届く長い見出しもあるので、
+       次の行が見出し文と同じ桁から始まる＝新しい段落のときは見出しとみなす */
+    const col = line.replace(/\f/g, ' ').indexOf(title.slice(0, 6));
+    const isHead = !/[。）]$/.test(title) &&
+                   (colOf(line) < FULL || nextIndent(li) === col);
+    if (isHead) {
+      pushHead(4, {n:Z2H(m[1]) + '．', t:title, c:[]}, ind, line); return;
+    }
+  }
+
+  run.push({ind:ind, text:t});
+});
+flushRun();
+
+/* ---------- 中身の無い見出し（列挙）は親の本文に戻す ---------- */
+function collapse(node){
+  const out = [];
+  node.c.forEach(e => {
+    if (typeof e === 'string') { out.push(e); return; }
+    collapse(e);
+    /* 中身の無い「１．」は列挙なので親の本文に戻す。節・Ⅰは見出しとして残す */
+    if (!e.c.length && /^[0-9]+．$/.test(e.n || '')) out.push((e.n ? e.n + ' ' : '') + e.t);
+    else out.push(e);
+  });
+  node.c = out;
+}
+book.forEach(collapse);
+
+/* ---------- 半角数字まわりの余分な空白を詰める（「第 3 章」→「第3章」） ---------- */
+const tidy = s => s.replace(/(?<=[^\x00-\xff])[ \u3000]+(?=[0-9])|(?<=[0-9])[ \u3000]+(?=[^\x00-\xff])/g, '');
+(function norm(list){
+  list.forEach((e, i) => {
+    if (typeof e === 'string') { list[i] = tidy(e); return; }
+    e.t = tidy(e.t); norm(e.c);
+  });
+})(book);
+
+/* ---------- 検算 ---------- */
+let chars = 0, nodes = 0, paras = 0;
+(function count(list){
+  list.forEach(e => {
+    if (typeof e === 'string') { chars += e.length; paras++; }
+    else { nodes++; chars += (e.n + e.t).length; count(e.c); }
+  });
+})(book);
+const srcChars = lines.join('').replace(/[\s\f]/g, '').length;
+console.log('章:', book.length, '／ 見出し:', nodes, '／ 段落:', paras);
+console.log('取り込んだ文字数:', chars, '／ PDF本文の文字数:', srcChars,
+            '（' + Math.round(chars / srcChars * 100) + '%）');
+book.forEach(c => console.log('  ' + c.p + ' ' + c.n + ' ' + c.t));
+
+fs.writeFileSync(OUT,
+  '/* 不動産鑑定評価基準（国土交通省・平成26年5月1日一部改正）全文。\n' +
+  '   https://www.mlit.go.jp/common/001204083.pdf から自動生成。手で編集しない。\n' +
+  '   生成元: tools/gen-kijun-text.js */\n' +
+  'window.KIJUN_TEXT = ' + JSON.stringify(book) + ';\n');
+console.log('→ ' + OUT + ' (' + Math.round(fs.statSync(OUT).size / 1024) + ' KB)');
