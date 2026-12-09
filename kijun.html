@@ -153,6 +153,13 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub.ryui>.hd2[aria-expanded="true"]{color:var(--ryui)}
 .ryui .text[data-ref]::before{content:'運用上の留意事項　' attr(data-ref)}
+.text .jump{
+  display:block;width:100%;text-align:left;cursor:pointer;
+  margin:.1em 0 .6em;padding:6px 10px;border-radius:9px;font-size:12.5px;line-height:1.7;
+  border:1px dashed color-mix(in srgb,var(--ryui) 45%,transparent);
+  background:color-mix(in srgb,var(--ryui) 7%,transparent);color:var(--ryui);
+}
+.text .jump:active{background:color-mix(in srgb,var(--ryui) 16%,transparent)}
 .chip{
   display:inline-block;flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.7;
   padding:0 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ryui) 45%,transparent);
@@ -241,7 +248,7 @@ function el(tag, cls, text){
 }
 const paras   = n => n.c.filter(x => typeof x === 'string');
 const subs    = n => n.c.filter(x => typeof x !== 'string');
-const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|[①-⑳]|[ア-ヺ]\s)/;
+const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|（[ア-ン]）|[①-⑳]|[ア-ヺ][\s　]|[ａ-ｚ][\s　])/;
 
 /* ============ 画面1：章一覧 ============ */
 (function renderHome(){
@@ -364,16 +371,20 @@ const addTo = (map, key, entry) => {
       out.push.apply(out, unit.paras);
       unit.kids.forEach(k => {
         const dest = findDest(k.title, scopeOf(host), fallbackOf(host));
-        if (dest && dest !== host) place(k, dest, ref + k.no);
-        else gather(k, host, ref + k.no, out);
+        if (dest && dest !== host) {
+          const moved = place(k, dest, ref + k.no);
+          /* 元の位置には「どこへ移したか」の案内を残す（番号が飛ばないように） */
+          if (moved) out.push({jump:moved, label:k.no + ' ' + k.title, dest:dest});
+        } else gather(k, host, ref + k.no, out);
       });
     }
     function place(unit, host, ref){
       const out = [];
       gather(unit, host, ref, out);
-      if (!out.length) return;
+      if (!out.some(x => typeof x === 'string')) return null;   /* 案内だけなら作らない */
       const entry = {ref:ref, paras:out};
       host ? addTo(ryuiByNode, host, entry) : addTo(ryuiByChapter, ci, entry);
+      return entry;
     }
     ryuiFor(ch).forEach(it => {
       if (paras(it).length) {                    /* 大項目直下の本文（附則など） */
@@ -396,11 +407,22 @@ const hTitle = document.getElementById('hTitle');
 const btnBack = document.getElementById('btnBack');
 let byPath = new Map();                     /* "1.2" → 見出しの要素 */
 
+const entryEl = new Map();            /* 留意事項の塊 → その行の要素 */
 function textBlock(list){
   const box = el('div', 'text');
   list.forEach(t => {
-    const p = el('p', MARK.test(t) ? 'li' : null, t);
-    box.appendChild(p);
+    if (typeof t !== 'string') {      /* 別の見出しへ移した枝の案内 */
+      const b = el('button', 'jump sans');
+      b.type = 'button';
+      b.textContent = t.label + ' → 「' + (t.dest.n ? t.dest.n + ' ' : '') + t.dest.t + '」の留意事項へ';
+      b.addEventListener('click', () => {
+        const target = entryEl.get(t.jump);
+        if (target) open(target);
+      });
+      box.appendChild(b);
+      return;
+    }
+    box.appendChild(el('p', MARK.test(t) ? 'li' : null, t));
   });
   return box;
 }
@@ -417,6 +439,7 @@ function ryuiRow(entry, level, path){
   const panel = el('div', 'panel');
   const tb = textBlock(entry.paras);
   tb.dataset.ref = entry.ref;
+  entryEl.set(entry, box);
   panel.appendChild(tb);
   box.appendChild(head); box.appendChild(panel);
   head.addEventListener('click', () => toggle(box));
