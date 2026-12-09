@@ -160,6 +160,29 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
   background:color-mix(in srgb,var(--ryui) 7%,transparent);color:var(--ryui);
 }
 .text .jump:active{background:color-mix(in srgb,var(--ryui) 16%,transparent)}
+
+/* ---------- 数式 ---------- */
+.math{
+  margin:.75em 0 1em;padding:.8em .5em .8em .9em;border-radius:10px;
+  background:color-mix(in srgb,var(--accent) 5%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 16%,transparent);
+  text-indent:0;
+}
+.math .fml{
+  display:flex;align-items:center;flex-wrap:wrap;gap:.1em .6em;
+  margin:.2em 0 .5em;padding:.15em 0;
+}
+.math .fml+.def{margin-top:.5em}
+.math .fml .f{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.1em 0}
+.math math{display:inline-block;font-size:1.15em;line-height:1}
+.math .lbl{font-size:13px;color:var(--sub)}
+.math .def{display:flex;align-items:baseline;gap:.15em;font-size:13.5px;line-height:1.9}
+.math .def .sym{flex:0 0 auto;min-width:3.2em;white-space:nowrap}
+.math .def .sym i{font-style:italic}
+.math .def .sym sub{font-size:.72em;font-style:normal}
+.math .def .dt{flex:1;min-width:0}
+.math .def .dt::before{content:'：'}
+@media (max-width:420px){ .math{padding-left:.6em} .math .def .sym{min-width:2.8em} }
 .chip{
   display:inline-block;flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.7;
   padding:0 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ryui) 45%,transparent);
@@ -231,11 +254,13 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 
 <script src="kijun-text.js"></script>
 <script src="kijun-ryui.js"></script>
+<script src="kijun-math.js"></script>
 <script>
 'use strict';
 const BOOK = window.KIJUN_TEXT || [];
 const RYUI = window.KIJUN_RYUI || [];          /* 別告示「運用上の留意事項」 */
 const RYUI_LEAD = window.KIJUN_RYUI_LEAD || [];
+const MATH = window.KIJUN_MATH || [];    /* 崩れた数式の組み直し表 */
 /* 留意事項の大項目は「総論第○章」単位。章から引けるようにしておく */
 const ryuiFor = ch => RYUI.filter(r => ch.p === '附則' ? r.p === '附則'
                                                       : (r.p === ch.p && '第' + r.ch + '章' === ch.n));
@@ -407,11 +432,64 @@ const hTitle = document.getElementById('hTitle');
 const btnBack = document.getElementById('btnBack');
 let byPath = new Map();                     /* "1.2" → 見出しの要素 */
 
+/* PDF から起こした本文では数式が桁だけの断片に崩れている。
+   その並びを丸ごと拾って、組版した式と記号の定義に差し替える。 */
+function applyMath(list){
+  if (!MATH.length) return list;
+  const out = [];
+  for (let i = 0; i < list.length; ) {
+    const hit = MATH.find(e => e.m.length <= list.length - i
+      && e.m.every((s, k) => list[i + k] === s));
+    if (hit) { out.push({math: hit.o}); i += hit.m.length; }
+    else { out.push(list[i]); i++; }
+  }
+  return out;
+}
+
+/* 記号 "P_R" → P と添字 R。"a′" のような字はそのまま */
+function symEl(spec){
+  const sp = el('span', 'sym');
+  const cut = spec.indexOf('_');
+  const base = cut < 0 ? spec : spec.slice(0, cut);
+  sp.appendChild(el(/^[A-Z]{2,}$/.test(base) ? 'span' : 'i', null, base));
+  if (cut >= 0) sp.appendChild(el('sub', null, spec.slice(cut + 1)));
+  return sp;
+}
+
+/* 式と記号の定義は枠に収め、紛れ込んでいた地の文は段落として戻す */
+function mathEls(items){
+  const out = [];
+  let box = null;
+  const panel = () => box || (out.push(box = el('div', 'math')), box);
+  items.forEach(it => {
+    if (it.f) {
+      const r = el('div', 'fml');
+      const holder = el('span', 'f');
+      holder.innerHTML = it.f;          /* 自前で生成した MathML */
+      r.appendChild(holder);
+      if (it.l) r.appendChild(el('span', 'lbl', it.l));
+      panel().appendChild(r);
+    } else if (it.d) {
+      const r = el('div', 'def');
+      r.appendChild(symEl(it.d[0]));
+      r.appendChild(el('span', 'dt', it.d[1]));
+      panel().appendChild(r);
+    } else {
+      box = null;
+      out.push(el('p', MARK.test(it.p) ? 'li' : null, it.p));
+    }
+  });
+  return out;
+}
+
 const entryEl = new Map();            /* 留意事項の塊 → その行の要素 */
-function textBlock(list){
+function textBlock(rawList){
   const box = el('div', 'text');
+  const list = applyMath(rawList);
   list.forEach(t => {
-    if (typeof t !== 'string') {      /* 別の見出しへ移した枝の案内 */
+    if (typeof t !== 'string') {
+      if (t.math) { mathEls(t.math).forEach(e => box.appendChild(e)); return; }
+      /* 別の見出しへ移した枝の案内 */
       const b = el('button', 'jump sans');
       b.type = 'button';
       b.textContent = t.label + ' → 「' + (t.dest.n ? t.dest.n + ' ' : '') + t.dest.t + '」の留意事項へ';
