@@ -148,18 +148,14 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .sub.ryui>.hd2{font-size:12.5px;font-weight:600;color:var(--ryui);
   background:color-mix(in srgb,var(--ryui) 6%,transparent);gap:7px}
 .sub.ryui>button.hd2:active{background:color-mix(in srgb,var(--ryui) 14%,transparent)}
-.sub.ryui>.hd2 .t{flex:none}
-.sub.ryui>.hd2 .ref{flex:1;min-width:0;font-size:11.5px;color:var(--sub);font-weight:500;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.ryui>.hd2{align-items:baseline}
+.sub.ryui>.hd2 .t{flex:1 1 auto;min-width:0}
+.sub.ryui>.hd2 .ref{flex:0 0 auto;font-size:11.5px;color:var(--sub);font-weight:500;white-space:nowrap}
+/* 留意事項の中の「（１）」「①」は、ひと段だけ内側に寄せる */
+.ryuislot .ryuislot{padding-left:10px;border-left-style:dotted;
+  border-left-color:color-mix(in srgb,var(--ryui) 30%,transparent)}
 .sub.ryui>.hd2[aria-expanded="true"]{color:var(--ryui)}
 .ryui .text[data-ref]::before{content:'運用上の留意事項　' attr(data-ref)}
-.text .jump{
-  display:block;width:100%;text-align:left;cursor:pointer;
-  margin:.1em 0 .6em;padding:6px 10px;border-radius:9px;font-size:12.5px;line-height:1.7;
-  border:1px dashed color-mix(in srgb,var(--ryui) 45%,transparent);
-  background:color-mix(in srgb,var(--ryui) 7%,transparent);color:var(--ryui);
-}
-.text .jump:active{background:color-mix(in srgb,var(--ryui) 16%,transparent)}
 
 /* ---------- 数式 ---------- */
 .math{
@@ -338,7 +334,7 @@ function parseUnits(ps){
     const head = lv && MK.test(t) && TITLE(t).length <= 45 && !/[。）]$/.test(t);
     if (head) {
       while (stack.length > 1 && stack[stack.length - 1].lv >= lv) stack.pop();
-      const node = {no:MARKER(t), title:TITLE(t), paras:[t], kids:[]};
+      const node = {no:MARKER(t), title:TITLE(t), lv:lv, paras:[t], kids:[]};
       stack[stack.length - 1].node.kids.push(node);
       stack.push({lv:lv, node:node});
     } else stack[stack.length - 1].node.paras.push(t);
@@ -359,7 +355,7 @@ function score(nodeTitle, t){
   if (lo.length >= 4 && hi.indexOf(lo) === 0 && lo.length / hi.length >= 0.5) return 85;
   return 0;
 }
-function findDest(title, scope, fallback){
+function findDest(title, scope){
   const t = ALIAS[nkey(title)] || nkey(title);
   if (t.length < 2) return null;
   const pick = list => {
@@ -382,39 +378,40 @@ const addTo = (map, key, entry) => {
     const list = allNodes(ch);
     const parent = new Map();
     (function w(n){ subs(n).forEach(k => { parent.set(k, n); w(k); }); })(ch);
-    /* 節をまたぐ対応づけは、同じ節の中だけに限る */
-    const sectionOf = n => { let x = n; while (x && parent.get(x) !== ch) x = parent.get(x); return x || ch; };
     const scopeOf = host => host ? allNodes(host) : list;
-    const fallbackOf = host => host ? allNodes(sectionOf(host)) : list;
 
-    /* unit の中身は host の位置に置く。ただし対応する見出しを持つ枝は、
-       入れ子の奥であってもその見出しの位置へ移す。 */
-    function gather(unit, host, ref, out){
-      out.push.apply(out, unit.paras);
+    /* 「（１）」「①」は、対応する基準の見出しがあればそこへ、無ければ
+       親の留意事項の中の一行として、告示の並び順のまま置く。
+       「ア」より下は細かすぎるので、その項目の本文として並べる。 */
+    function build(unit, host, ref){
+      const paras = unit.paras.slice();
+      if (unit.title) paras.shift();           /* 見出し行は行の見出しにする */
+      const kids = [];
       unit.kids.forEach(k => {
-        const dest = findDest(k.title, scopeOf(host), fallbackOf(host));
-        if (dest && dest !== host) {
-          const moved = place(k, dest, ref + k.no);
-          /* 元の位置には「どこへ移したか」の案内を残す（番号が飛ばないように） */
-          if (moved) out.push({jump:moved, label:k.no + ' ' + k.title, dest:dest});
-        } else gather(k, host, ref + k.no, out);
+        if (k.lv > 3) { paras.push.apply(paras, flatten(k)); return; }
+        const dest = findDest(k.title, scopeOf(host));
+        if (dest && dest !== host) { place(k, dest, ref + k.no); return; }
+        const e = build(k, host, ref + k.no);
+        if (e) kids.push(e);
+        else paras.push(k.paras[0]);           /* 中身の無い列挙は一行の本文のまま */
       });
+      /* 「…について」は中身が他所へ移っていても項目として行を残す */
+      if (!paras.length && !kids.length && !/について$/.test(unit.title || '')) return null;
+      return {ref:ref, title:unit.title ? (unit.no + ' ' + unit.title) : '', paras:paras, kids:kids};
     }
     function place(unit, host, ref){
-      const out = [];
-      gather(unit, host, ref, out);
-      if (!out.some(x => typeof x === 'string')) return null;   /* 案内だけなら作らない */
-      const entry = {ref:ref, paras:out};
+      const entry = build(unit, host, ref);
+      if (!entry) return null;
       host ? addTo(ryuiByNode, host, entry) : addTo(ryuiByChapter, ci, entry);
       return entry;
     }
     ryuiFor(ch).forEach(it => {
       if (paras(it).length) {                    /* 大項目直下の本文（附則など） */
-        const host = it.ch ? null : findDest(it.t, list, list);
+        const host = it.ch ? null : findDest(it.t, list);
         place(parseUnits(paras(it)), host, it.n);
       }
       subs(it).forEach(sub => {
-        const host = findDest(sub.t, list, list);
+        const host = findDest(sub.t, list);
         place(parseUnits(paras(sub)), host, it.n + sub.n + (host ? '' : ' ' + sub.t));
       });
     });
@@ -484,19 +481,7 @@ function textBlock(rawList){
   const box = el('div', 'text');
   const list = applyMath(rawList);
   list.forEach(t => {
-    if (typeof t !== 'string') {
-      if (t.math) { mathEls(t.math).forEach(e => box.appendChild(e)); return; }
-      /* 別の見出しへ移した枝の案内 */
-      const b = el('button', 'jump sans');
-      b.type = 'button';
-      b.textContent = t.label + ' → 「' + (t.dest.n ? t.dest.n + ' ' : '') + t.dest.t + '」の留意事項へ';
-      b.addEventListener('click', () => {
-        const target = entryEl.get(t.jump);
-        if (target) open(target);
-      });
-      box.appendChild(b);
-      return;
-    }
+    if (typeof t !== 'string') { mathEls(t.math).forEach(e => box.appendChild(e)); return; }
     box.appendChild(el('p', MARK.test(t) ? 'li' : null, t));
   });
   return box;
@@ -505,19 +490,25 @@ function textBlock(rawList){
 /* 留意事項の行。基準の条文と同じ場所に、色と「留意」バッジで区別して置く */
 function ryuiRow(entry, level, path){
   const box = el('div', 'sub ryui l' + Math.min(level, 5));
-  const head = el('button', 'hd2');
-  head.type = 'button'; head.setAttribute('aria-expanded', 'false');
-  head.appendChild(el('span', 'mk sans', '›'));
+  const has = entry.paras.length > 0;
+  const head = el(has ? 'button' : 'div', 'hd2' + (has ? '' : ' sans-head'));
+  if (has) { head.type = 'button'; head.setAttribute('aria-expanded', 'false'); }
+  head.appendChild(el('span', 'mk sans', has ? '›' : '·'));
   head.appendChild(el('span', 'chip sans', '留意'));
-  head.appendChild(el('span', 't', '運用上の留意事項'));
+  head.appendChild(el('span', 't', entry.title || '運用上の留意事項'));
   head.appendChild(el('span', 'ref', entry.ref));
-  const panel = el('div', 'panel');
-  const tb = textBlock(entry.paras);
-  tb.dataset.ref = entry.ref;
+  box.appendChild(head);
+  if (has) {
+    const panel = el('div', 'panel');
+    const tb = textBlock(entry.paras);
+    tb.dataset.ref = entry.ref;
+    panel.appendChild(tb);
+    box.appendChild(panel);
+    head.addEventListener('click', () => toggle(box));
+  }
   entryEl.set(entry, box);
-  panel.appendChild(tb);
-  box.appendChild(head); box.appendChild(panel);
-  head.addEventListener('click', () => toggle(box));
+  /* 「（１）」「①」はそれぞれ独立した行として、告示の並び順のまま下に並べる */
+  if (entry.kids.length) box.appendChild(ryuiSlot(entry.kids, level + 1, path));
   byPath.set(path.join('.'), box);
   return box;
 }
