@@ -536,14 +536,16 @@ function renderNode(node, level, path){
     head.addEventListener('click', () => toggle(box));
     byPath.set(path.join('.'), box);
   }
-  const rl = ryuiByNode.get(node);
-  if (rl) box.appendChild(ryuiSlot(rl, level + 1, path));
   const kids = subs(node);
   if (kids.length) {
     const group = el('div', 'group');
     kids.forEach((k, i) => group.appendChild(renderNode(k, level + 1, path.concat(i))));
     box.appendChild(group);
   }
+  /* 留意事項はその見出しの中身の後ろに置く（告示と同じく、
+     「Ⅳ収益還元法」なら 1．意義 … の後） */
+  const rl = ryuiByNode.get(node);
+  if (rl) box.appendChild(ryuiSlot(rl, level + 1, path));
   return box;
 }
 
@@ -569,9 +571,9 @@ function showChapter(ci){
     byPath.set('x', box);
     card.appendChild(box);
   }
+  subs(ch).forEach((k, i) => card.appendChild(renderNode(k, 1, [i])));
   const chRyui = ryuiByChapter.get(ci);
   if (chRyui) card.appendChild(ryuiSlot(chRyui, 1, ['c']));
-  subs(ch).forEach((k, i) => card.appendChild(renderNode(k, 1, [i])));
   tree.appendChild(card);
 
 
