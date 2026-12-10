@@ -22,7 +22,9 @@
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+/* 開閉で上の中身が伸び縮みしたとき、ブラウザが勝手に巻き戻すと
+   こちらで計算した行き先とぶつかるので止める */
+html,body{margin:0;padding:0;overflow-anchor:none}
 body{
   background:var(--bg); color:var(--ink);
   font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif JP",serif;
@@ -664,7 +666,18 @@ function close(node){
 }
 function open(node, scroll){
   if (isOpen(node)) return;
-  tree.querySelectorAll('.sub').forEach(n => { if (n !== node) close(n); });
+  /* 先に閉じるぶんだけ上の中身が詰まる。閉じ終わるのを待たずに
+     行き先を決められるよう、閉じる前に測っておく。 */
+  const top0 = headOf(node).getBoundingClientRect().top;
+  let shrink = 0;
+  tree.querySelectorAll('.sub').forEach(n => {
+    if (n === node) return;
+    if (isOpen(n)) {
+      const r = panelOf(n).getBoundingClientRect();
+      if (r.bottom <= top0 + 1) shrink += r.height;
+    }
+    close(n);
+  });
   const p = panelOf(node), card = node.closest('.card') || tree.firstElementChild;
   p.style.setProperty('--out', '0px');       /* 階層のインデントぶん左へ出して幅いっぱいに */
   const out = p.getBoundingClientRect().left - card.getBoundingClientRect().left - 1;
@@ -673,20 +686,18 @@ function open(node, scroll){
   p.style.maxHeight = p.scrollHeight + 'px';
   clearTimeout(p._t);
   p._t = setTimeout(() => { if (isOpen(node)) p.style.maxHeight = 'none'; }, 340);
-  if (scroll !== false) bringIntoView(node);
+  if (scroll !== false) bringIntoView(top0 - shrink);
 }
 function toggle(node){ isOpen(node) ? close(node) : open(node); }
 document.addEventListener('transitionend', e => {
   if (e.propertyName !== 'max-height' || !e.target.classList || !e.target.classList.contains('panel')) return;
   if (isOpen(e.target.parentElement)) e.target.style.maxHeight = 'none';
 });
-function bringIntoView(node){
-  setTimeout(() => {
-    const top  = headOf(node).getBoundingClientRect().top;
-    const head = document.querySelector('header').getBoundingClientRect().height + 6;
-    const need = top < head || top + Math.min(panelOf(node).scrollHeight, 160) > window.innerHeight;
-    if (need) window.scrollTo({top: window.scrollY + top - head, behavior:'smooth'});
-  }, 40);
+/* 押した見出しが画面の上から 2/9 のあたりに来るまで動かす */
+function bringIntoView(top){
+  const head = document.querySelector('header').getBoundingClientRect().height + 6;
+  const want = Math.max(head, window.innerHeight * 2 / 9);
+  window.scrollTo({top: Math.max(0, window.scrollY + top - want), behavior:'smooth'});
 }
 
 /* ============ 画面遷移（#c6 ＝章, #c6.1.2 ＝見出し） ============ */
