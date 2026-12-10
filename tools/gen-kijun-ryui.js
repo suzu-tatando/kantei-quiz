@@ -47,8 +47,12 @@ function flushRun(){
   run.forEach(r => { byInd[r.ind] = Math.max(byInd[r.ind] || 0, width(r.text)); });
   const WRUN = Math.max(...run.map(r => width(r.text)));
 
-  /* 「①○○について」のような見出し行は、前後の本文とつなげない */
-  const HEAD = t => MARK.test(t) && /について$/.test(t) && t.length <= 60;
+  /* 「①○○について」のような見出し行、および記号で始まる短い行
+     （（２）建物の用途毎に特に留意すべき個別的要因 など）は、
+     前後の本文とつなげない */
+  const HEAD = t => MARK.test(t) &&
+    (/について$/.test(t) ? t.length <= 60
+                         : !/[。）]$/.test(t) && width(t) <= FULL - 6);
   const paras = [];
   let kind = null, headInd = 0, prevFull = false, prevHead = false;
   run.forEach(r => {
@@ -67,9 +71,11 @@ function flushRun(){
   const c = target.c;
   paras.forEach((p, i) => {
     const prev = c.length ? c[c.length - 1] : null;
+    /* 記号で始まる行でも、紙面の右端まで届いていれば折り返しの途中。
+       改ページで切れた「②…行う義／務が発生している…」をつなぐ */
     const wrapped = typeof prev === 'string' && !/[。）」』：]$/.test(prev) &&
-                    prev.length > 20 && !/^[・①-⑳（(アイウエオ]/.test(prev) &&
-                    !/について$/.test(prev) && !HEAD(p);
+                    prev.length > 20 && !/について$/.test(prev) && !HEAD(p) &&
+                    (!/^[・①-⑳（(アイウエオ]/.test(prev) || width(prev) >= FULL - 2);
     if (i === 0 && wrapped) c[c.length - 1] = prev + p;
     else c.push(p);
   });

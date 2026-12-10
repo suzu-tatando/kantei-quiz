@@ -319,7 +319,9 @@ const ALIAS = {                       /* 告示どうしの言い回しの違い
   '関与不動産鑑定業者': '関与不動産鑑定士及び関与不動産鑑定業者の対象不動産に関する利害関係等'
 };
 const nkey = s => s.replace(/[\s　]/g, '').replace(/について$/, '');
-const MK = /^(（[0-9０-９]{1,2}）|[①-⑳]|（[ア-ン]）|[ア-ン][\s　])/;
+/* 「③の規定は、…」のような本文を見出しと取り違えないよう、
+   丸数字は直後に空白があるものだけを見出しとする */
+const MK = /^(（[0-9０-９]{1,2}）|[①-⑳][\s　]|（[ア-ン]）|[ア-ン][\s　])/;
 const LVL = t => /^（[0-9０-９]{1,2}）/.test(t) ? 2 : /^[①-⑳]/.test(t) ? 3
                : /^[ア-ン][\s　]/.test(t) ? 4 : /^（[ア-ン]）/.test(t) ? 5 : 0;
 const MARKER = t => (t.match(/^(（[0-9０-９]{1,2}）|[①-⑳]|（[ア-ン]）|[ア-ン])/) || [''])[0];
@@ -379,40 +381,89 @@ const addTo = (map, key, entry) => {
     const parent = new Map();
     (function w(n){ subs(n).forEach(k => { parent.set(k, n); w(k); }); })(ch);
     const scopeOf = host => host ? allNodes(host) : list;
+    const ord = new Map(list.map((n, i) => [n, i]));   /* 基準の見出しの並び順 */
 
-    /* 「（１）」「①」は、対応する基準の見出しがあればそこへ、無ければ
-       親の留意事項の中の一行として、告示の並び順のまま置く。
-       「ア」より下は細かすぎるので、その項目の本文として並べる。 */
-    function build(unit, host, ref){
+    const put = (host, e) => addTo(host ? ryuiByNode : ryuiByChapter, host || ci, e);
+    const putFirst = (host, e) => {
+      const map = host ? ryuiByNode : ryuiByChapter, key = host || ci;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).unshift(e);
+    };
+
+    /* 留意事項の行を、告示の入れ子のまま作る */
+    function build(unit, ref){
       const paras = unit.paras.slice();
       if (unit.title) paras.shift();           /* 見出し行は行の見出しにする */
       const kids = [];
       unit.kids.forEach(k => {
         if (k.lv > 3) { paras.push.apply(paras, flatten(k)); return; }
-        const dest = findDest(k.title, scopeOf(host));
-        if (dest && dest !== host) { place(k, dest, ref + k.no); return; }
-        const e = build(k, host, ref + k.no);
+        const e = build(k, ref + k.no);
         if (e) kids.push(e);
         else paras.push(k.paras[0]);           /* 中身の無い列挙は一行の本文のまま */
       });
-      /* 「…について」は中身が他所へ移っていても項目として行を残す */
+      /* 「…について」は中身が無くても項目として行を残す */
       if (!paras.length && !kids.length && !/について$/.test(unit.title || '')) return null;
       return {ref:ref, title:unit.title ? (unit.no + ' ' + unit.title) : '', paras:paras, kids:kids};
     }
-    function place(unit, host, ref){
-      const entry = build(unit, host, ref);
-      if (!entry) return null;
-      host ? addTo(ryuiByNode, host, entry) : addTo(ryuiByChapter, ci, entry);
-      return entry;
-    }
-    ryuiFor(ch).forEach(it => {
-      if (paras(it).length) {                    /* 大項目直下の本文（附則など） */
-        const host = it.ch ? null : findDest(it.t, list);
-        place(parseUnits(paras(it)), host, it.n);
+
+    /* unit を基準の見出しへ割り付ける。対応する見出しがある子は
+       そこへ移すが、告示の順が崩れないよう、先頭から続けて移せる分
+       だけにする。親の柱書は告示では子より前にあるので、最初の行の
+       前へ差し込む。戻り値は最初の行を置いた見出し。 */
+    function place(unit, host, ref, front){
+      const paras = unit.paras.slice();
+      if (unit.title) paras.shift();
+      unit.kids.forEach(k => { if (k.lv > 3) paras.push.apply(paras, flatten(k)); });
+      const dests = unit.kids.map(k => {
+        if (k.lv > 3) return null;
+        const d = findDest(k.title, scopeOf(host));
+        return (d && d !== host && ord.has(d)) ? d : null;
+      });
+      let move = 0, last = -1;
+      while (move < dests.length && unit.kids[move].lv <= 3
+             && dests[move] && ord.get(dests[move]) >= last) {
+        last = ord.get(dests[move]); move++;
       }
-      subs(it).forEach(sub => {
-        const host = findDest(sub.t, list);
-        place(parseUnits(paras(sub)), host, it.n + sub.n + (host ? '' : ' ' + sub.t));
+      if (!move) {                             /* 移さず、丸ごとこの場所へ */
+        const e = build(unit, ref);
+        if (e) (front ? putFirst : put)(host, e);
+        return host;
+      }
+      let anchor = host, got = false;
+      unit.kids.forEach((k, i) => {
+        if (i >= move) return;
+        const a = place(k, dests[i], ref + k.no);
+        if (!got) { anchor = a; got = true; }
+      });
+      const title = unit.title ? (unit.no + ' ' + unit.title) : '';
+      if (paras.length || title) putFirst(anchor, {ref:ref, title:title, paras:paras, kids:[]});
+      /* 移さなかった後ろの子は、この見出し自身の場所へ（告示の順のまま） */
+      unit.kids.forEach((k, i) => {
+        if (i < move || k.lv > 3) return;
+        const e = build(k, ref + k.no);
+        if (e) put(host, e);
+      });
+      return anchor;
+    }
+
+    ryuiFor(ch).forEach(it => {
+      const subList = subs(it);
+      const hosts = subList.map(sub => findDest(sub.t, list));
+      /* 対応する基準の見出しが無いものは、次に対応先のある項目と同じ場所の
+         先頭へ寄せる（無ければ直前の項目と同じ場所の末尾へ）。章の末尾に
+         まとめると告示の順が崩れるため。 */
+      const front = subList.map(() => false);
+      for (let i = hosts.length - 1; i >= 0; i--)
+        if (!hosts[i] && hosts[i + 1] !== undefined && hosts[i + 1]) { hosts[i] = hosts[i + 1]; front[i] = true; }
+      for (let i = 1; i < hosts.length; i++) if (!hosts[i]) hosts[i] = hosts[i - 1];
+      if (paras(it).length) {                    /* 大項目直下の本文（附則など） */
+        const own = it.ch ? null : findDest(it.t, list);
+        if (own || !hosts.length || !hosts[0]) place(parseUnits(paras(it)), own, it.n);
+        else place(parseUnits(paras(it)), hosts[0], it.n, true);
+      }
+      subList.forEach((sub, i) => {
+        const host = hosts[i];
+        place(parseUnits(paras(sub)), host, it.n + sub.n + (host ? '' : ' ' + sub.t), front[i]);
       });
     });
   });
