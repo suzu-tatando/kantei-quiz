@@ -371,8 +371,8 @@ function findDest(title, scope, fallback){
       if (s > top) { top = s; hit = [k]; } else if (s && s === top) hit.push(k); });
     return top ? hit[0] : null;          /* 同点は告示の並び順で先のもの */
   };
-  /* まずその見出しの中、無ければ同じ節の中（節をまたぐ移動は完全一致のみ） */
-  return pick(scope) || pick(fallback.filter(k => score(k.t, t) === 100));
+  /* 対応先はその見出しの中だけで探す（他の見出しの下へは移さない） */
+  return pick(scope);
 }
 const ryuiByNode = new Map();        /* 基準の見出し → 留意事項の塊 */
 const ryuiByChapter = new Map();     /* 章番号 → どの見出しにも付かない留意事項 */
