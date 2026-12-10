@@ -148,11 +148,37 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .sub.ryui>.hd2{font-size:12.5px;font-weight:600;color:var(--ryui);
   background:color-mix(in srgb,var(--ryui) 6%,transparent);gap:7px}
 .sub.ryui>button.hd2:active{background:color-mix(in srgb,var(--ryui) 14%,transparent)}
-.sub.ryui>.hd2 .t{flex:none}
-.sub.ryui>.hd2 .ref{flex:1;min-width:0;font-size:11.5px;color:var(--sub);font-weight:500;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.ryui>.hd2{align-items:baseline}
+.sub.ryui>.hd2 .t{flex:1 1 auto;min-width:0}
+.sub.ryui>.hd2 .ref{flex:0 0 auto;font-size:11.5px;color:var(--sub);font-weight:500;white-space:nowrap}
+/* 留意事項の中の「（１）」「①」は、ひと段だけ内側に寄せる */
+.ryuislot .ryuislot{padding-left:10px;border-left-style:dotted;
+  border-left-color:color-mix(in srgb,var(--ryui) 30%,transparent)}
 .sub.ryui>.hd2[aria-expanded="true"]{color:var(--ryui)}
 .ryui .text[data-ref]::before{content:'運用上の留意事項　' attr(data-ref)}
+
+/* ---------- 数式 ---------- */
+.math{
+  margin:.75em 0 1em;padding:.8em .5em .8em .9em;border-radius:10px;
+  background:color-mix(in srgb,var(--accent) 5%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 16%,transparent);
+  text-indent:0;
+}
+.math .fml{
+  display:flex;align-items:center;flex-wrap:wrap;gap:.1em .6em;
+  margin:.2em 0 .5em;padding:.15em 0;
+}
+.math .fml+.def{margin-top:.5em}
+.math .fml .f{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.1em 0}
+.math math{display:inline-block;font-size:1.15em;line-height:1}
+.math .lbl{font-size:13px;color:var(--sub)}
+.math .def{display:flex;align-items:baseline;gap:.15em;font-size:13.5px;line-height:1.9}
+.math .def .sym{flex:0 0 auto;min-width:3.2em;white-space:nowrap}
+.math .def .sym i{font-style:italic}
+.math .def .sym sub{font-size:.72em;font-style:normal}
+.math .def .dt{flex:1;min-width:0}
+.math .def .dt::before{content:'：'}
+@media (max-width:420px){ .math{padding-left:.6em} .math .def .sym{min-width:2.8em} }
 .chip{
   display:inline-block;flex:none;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.7;
   padding:0 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ryui) 45%,transparent);
@@ -224,11 +250,13 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 
 <script src="kijun-text.js"></script>
 <script src="kijun-ryui.js"></script>
+<script src="kijun-math.js"></script>
 <script>
 'use strict';
 const BOOK = window.KIJUN_TEXT || [];
 const RYUI = window.KIJUN_RYUI || [];          /* 別告示「運用上の留意事項」 */
 const RYUI_LEAD = window.KIJUN_RYUI_LEAD || [];
+const MATH = window.KIJUN_MATH || [];    /* 崩れた数式の組み直し表 */
 /* 留意事項の大項目は「総論第○章」単位。章から引けるようにしておく */
 const ryuiFor = ch => RYUI.filter(r => ch.p === '附則' ? r.p === '附則'
                                                       : (r.p === ch.p && '第' + r.ch + '章' === ch.n));
@@ -241,7 +269,7 @@ function el(tag, cls, text){
 }
 const paras   = n => n.c.filter(x => typeof x === 'string');
 const subs    = n => n.c.filter(x => typeof x !== 'string');
-const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|[①-⑳]|[ア-ヺ]\s)/;
+const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|（[ア-ン]）|[①-⑳]|[ア-ヺ][\s　]|[ａ-ｚ][\s　])/;
 
 /* ============ 画面1：章一覧 ============ */
 (function renderHome(){
@@ -285,9 +313,6 @@ const MARK    = /^([0-9]{1,2}．|（[0-9]{1,2}）|[①-⑳]|[ア-ヺ]\s)/;
 const ALIAS = {                       /* 告示どうしの言い回しの違い */
   '鑑定評価によって求める価格の確定': '鑑定評価によって求める価格又は賃料の種類の確定',
   '取引事例等の選択': '事例の収集及び選択',
-  '事例の収集': '事例の収集及び選択',
-  '直接還元法の適用': '収益価格を求める方法',
-  'ＤＣＦ法の適用': '収益価格を求める方法',
   '近隣地域の地域分析': '地域及びその特性',
   '近隣地域の範囲の判定': '地域及びその特性',
   '関与不動産鑑定士': '関与不動産鑑定士及び関与不動産鑑定業者の対象不動産に関する利害関係等',
@@ -309,7 +334,7 @@ function parseUnits(ps){
     const head = lv && MK.test(t) && TITLE(t).length <= 45 && !/[。）]$/.test(t);
     if (head) {
       while (stack.length > 1 && stack[stack.length - 1].lv >= lv) stack.pop();
-      const node = {no:MARKER(t), title:TITLE(t), paras:[t], kids:[]};
+      const node = {no:MARKER(t), title:TITLE(t), lv:lv, paras:[t], kids:[]};
       stack[stack.length - 1].node.kids.push(node);
       stack.push({lv:lv, node:node});
     } else stack[stack.length - 1].node.paras.push(t);
@@ -330,7 +355,7 @@ function score(nodeTitle, t){
   if (lo.length >= 4 && hi.indexOf(lo) === 0 && lo.length / hi.length >= 0.5) return 85;
   return 0;
 }
-function findDest(title, scope, fallback){
+function findDest(title, scope){
   const t = ALIAS[nkey(title)] || nkey(title);
   if (t.length < 2) return null;
   const pick = list => {
@@ -339,8 +364,8 @@ function findDest(title, scope, fallback){
       if (s > top) { top = s; hit = [k]; } else if (s && s === top) hit.push(k); });
     return top ? hit[0] : null;          /* 同点は告示の並び順で先のもの */
   };
-  /* まずその見出しの中、無ければ同じ節の中（節をまたぐ移動は完全一致のみ） */
-  return pick(scope) || pick(fallback.filter(k => score(k.t, t) === 100));
+  /* 対応先はその見出しの中だけで探す（他の見出しの下へは移さない） */
+  return pick(scope);
 }
 const ryuiByNode = new Map();        /* 基準の見出し → 留意事項の塊 */
 const ryuiByChapter = new Map();     /* 章番号 → どの見出しにも付かない留意事項 */
@@ -353,35 +378,40 @@ const addTo = (map, key, entry) => {
     const list = allNodes(ch);
     const parent = new Map();
     (function w(n){ subs(n).forEach(k => { parent.set(k, n); w(k); }); })(ch);
-    /* 節をまたぐ対応づけは、同じ節の中だけに限る */
-    const sectionOf = n => { let x = n; while (x && parent.get(x) !== ch) x = parent.get(x); return x || ch; };
     const scopeOf = host => host ? allNodes(host) : list;
-    const fallbackOf = host => host ? allNodes(sectionOf(host)) : list;
 
-    /* unit の中身は host の位置に置く。ただし対応する見出しを持つ枝は、
-       入れ子の奥であってもその見出しの位置へ移す。 */
-    function gather(unit, host, ref, out){
-      out.push.apply(out, unit.paras);
+    /* 「（１）」「①」は、対応する基準の見出しがあればそこへ、無ければ
+       親の留意事項の中の一行として、告示の並び順のまま置く。
+       「ア」より下は細かすぎるので、その項目の本文として並べる。 */
+    function build(unit, host, ref){
+      const paras = unit.paras.slice();
+      if (unit.title) paras.shift();           /* 見出し行は行の見出しにする */
+      const kids = [];
       unit.kids.forEach(k => {
-        const dest = findDest(k.title, scopeOf(host), fallbackOf(host));
-        if (dest && dest !== host) place(k, dest, ref + k.no);
-        else gather(k, host, ref + k.no, out);
+        if (k.lv > 3) { paras.push.apply(paras, flatten(k)); return; }
+        const dest = findDest(k.title, scopeOf(host));
+        if (dest && dest !== host) { place(k, dest, ref + k.no); return; }
+        const e = build(k, host, ref + k.no);
+        if (e) kids.push(e);
+        else paras.push(k.paras[0]);           /* 中身の無い列挙は一行の本文のまま */
       });
+      /* 「…について」は中身が他所へ移っていても項目として行を残す */
+      if (!paras.length && !kids.length && !/について$/.test(unit.title || '')) return null;
+      return {ref:ref, title:unit.title ? (unit.no + ' ' + unit.title) : '', paras:paras, kids:kids};
     }
     function place(unit, host, ref){
-      const out = [];
-      gather(unit, host, ref, out);
-      if (!out.length) return;
-      const entry = {ref:ref, paras:out};
+      const entry = build(unit, host, ref);
+      if (!entry) return null;
       host ? addTo(ryuiByNode, host, entry) : addTo(ryuiByChapter, ci, entry);
+      return entry;
     }
     ryuiFor(ch).forEach(it => {
       if (paras(it).length) {                    /* 大項目直下の本文（附則など） */
-        const host = it.ch ? null : findDest(it.t, list, list);
+        const host = it.ch ? null : findDest(it.t, list);
         place(parseUnits(paras(it)), host, it.n);
       }
       subs(it).forEach(sub => {
-        const host = findDest(sub.t, list, list);
+        const host = findDest(sub.t, list);
         place(parseUnits(paras(sub)), host, it.n + sub.n + (host ? '' : ' ' + sub.t));
       });
     });
@@ -396,11 +426,63 @@ const hTitle = document.getElementById('hTitle');
 const btnBack = document.getElementById('btnBack');
 let byPath = new Map();                     /* "1.2" → 見出しの要素 */
 
-function textBlock(list){
+/* PDF から起こした本文では数式が桁だけの断片に崩れている。
+   その並びを丸ごと拾って、組版した式と記号の定義に差し替える。 */
+function applyMath(list){
+  if (!MATH.length) return list;
+  const out = [];
+  for (let i = 0; i < list.length; ) {
+    const hit = MATH.find(e => e.m.length <= list.length - i
+      && e.m.every((s, k) => list[i + k] === s));
+    if (hit) { out.push({math: hit.o}); i += hit.m.length; }
+    else { out.push(list[i]); i++; }
+  }
+  return out;
+}
+
+/* 記号 "P_R" → P と添字 R。"a′" のような字はそのまま */
+function symEl(spec){
+  const sp = el('span', 'sym');
+  const cut = spec.indexOf('_');
+  const base = cut < 0 ? spec : spec.slice(0, cut);
+  sp.appendChild(el(/^[A-Z]{2,}$/.test(base) ? 'span' : 'i', null, base));
+  if (cut >= 0) sp.appendChild(el('sub', null, spec.slice(cut + 1)));
+  return sp;
+}
+
+/* 式と記号の定義は枠に収め、紛れ込んでいた地の文は段落として戻す */
+function mathEls(items){
+  const out = [];
+  let box = null;
+  const panel = () => box || (out.push(box = el('div', 'math')), box);
+  items.forEach(it => {
+    if (it.f) {
+      const r = el('div', 'fml');
+      const holder = el('span', 'f');
+      holder.innerHTML = it.f;          /* 自前で生成した MathML */
+      r.appendChild(holder);
+      if (it.l) r.appendChild(el('span', 'lbl', it.l));
+      panel().appendChild(r);
+    } else if (it.d) {
+      const r = el('div', 'def');
+      r.appendChild(symEl(it.d[0]));
+      r.appendChild(el('span', 'dt', it.d[1]));
+      panel().appendChild(r);
+    } else {
+      box = null;
+      out.push(el('p', MARK.test(it.p) ? 'li' : null, it.p));
+    }
+  });
+  return out;
+}
+
+const entryEl = new Map();            /* 留意事項の塊 → その行の要素 */
+function textBlock(rawList){
   const box = el('div', 'text');
+  const list = applyMath(rawList);
   list.forEach(t => {
-    const p = el('p', MARK.test(t) ? 'li' : null, t);
-    box.appendChild(p);
+    if (typeof t !== 'string') { mathEls(t.math).forEach(e => box.appendChild(e)); return; }
+    box.appendChild(el('p', MARK.test(t) ? 'li' : null, t));
   });
   return box;
 }
@@ -408,18 +490,25 @@ function textBlock(list){
 /* 留意事項の行。基準の条文と同じ場所に、色と「留意」バッジで区別して置く */
 function ryuiRow(entry, level, path){
   const box = el('div', 'sub ryui l' + Math.min(level, 5));
-  const head = el('button', 'hd2');
-  head.type = 'button'; head.setAttribute('aria-expanded', 'false');
-  head.appendChild(el('span', 'mk sans', '›'));
+  const has = entry.paras.length > 0;
+  const head = el(has ? 'button' : 'div', 'hd2' + (has ? '' : ' sans-head'));
+  if (has) { head.type = 'button'; head.setAttribute('aria-expanded', 'false'); }
+  head.appendChild(el('span', 'mk sans', has ? '›' : '·'));
   head.appendChild(el('span', 'chip sans', '留意'));
-  head.appendChild(el('span', 't', '運用上の留意事項'));
+  head.appendChild(el('span', 't', entry.title || '運用上の留意事項'));
   head.appendChild(el('span', 'ref', entry.ref));
-  const panel = el('div', 'panel');
-  const tb = textBlock(entry.paras);
-  tb.dataset.ref = entry.ref;
-  panel.appendChild(tb);
-  box.appendChild(head); box.appendChild(panel);
-  head.addEventListener('click', () => toggle(box));
+  box.appendChild(head);
+  if (has) {
+    const panel = el('div', 'panel');
+    const tb = textBlock(entry.paras);
+    tb.dataset.ref = entry.ref;
+    panel.appendChild(tb);
+    box.appendChild(panel);
+    head.addEventListener('click', () => toggle(box));
+  }
+  entryEl.set(entry, box);
+  /* 「（１）」「①」はそれぞれ独立した行として、告示の並び順のまま下に並べる */
+  if (entry.kids.length) box.appendChild(ryuiSlot(entry.kids, level + 1, path));
   byPath.set(path.join('.'), box);
   return box;
 }

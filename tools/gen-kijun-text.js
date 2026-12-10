@@ -168,14 +168,115 @@ lines.forEach((line, li) => {
 });
 flushRun();
 
+/* ---------- 「１．」の列挙が見出しと本文に分かれた箇所を揃える ----------
+   改ページや括弧での折り返しのせいで、同じ列挙の中に見出しになったものと
+   本文のまま残ったものが混ざることがある（第9章Ⅶの5．6．、各論第1章Ⅱの
+   1．〜4．6．）。番号が1から連番で揃う列挙だけを対象に、多数派へ寄せる。 */
+const NUMLINE = /^([0-9０-９]{1,2})[．.]\s*(\S.*)$/;
+const titleish = t => !/。$/.test(t);
+
+/* ① 次の番号の項目が前の項目の本文に飲み込まれていたら、親へ戻す */
+function unswallow(node){
+  node.c.forEach(e => { if (typeof e !== 'string') unswallow(e); });
+  const out = [];
+  node.c.forEach(e => {
+    out.push(e);
+    const m = typeof e === 'object' && /^([0-9]+)．$/.exec(e.n || '');
+    if (!m) return;
+    const k = e.c.findIndex(x => {
+      if (typeof x !== 'string') return false;
+      const q = NUMLINE.exec(x);
+      return q && Number(Z2H(q[1])) === Number(m[1]) + 1;
+    });
+    if (k < 0) return;
+    const moved = e.c.splice(k);
+    /* 括弧が閉じていない見出しは次の行へ続いている */
+    while (moved.length > 1 && typeof moved[1] === 'string' &&
+           moved[0].split('（').length > moved[0].split('）').length) {
+      moved[0] += moved.splice(1, 1)[0];
+    }
+    moved.forEach(x => out.push(x));
+    console.log('  ・' + (node.n || '') + (node.t || '') + ' の ' + e.n + ' から '
+                + String(moved[0]).slice(0, 18) + '… を取り出した');
+  });
+  node.c = out;
+}
+
+/* ② 見出しと本文が混ざった列挙を、多数派に合わせて揃える */
+function alignRun(node){
+  node.c.forEach(e => { if (typeof e !== 'string') alignRun(e); });
+  const c = node.c, items = [];
+  c.forEach((e, i) => {
+    if (typeof e !== 'string') {
+      const m = /^([0-9]+)．$/.exec(e.n || '');
+      if (m) items.push({i:i, num:Number(m[1]), node:e});
+    } else {
+      const m = NUMLINE.exec(e);
+      if (m && titleish(m[2])) items.push({i:i, num:Number(Z2H(m[1])), title:m[2].trim()});
+    }
+  });
+  if (items.length < 2) return;
+  if (!items.every((x, k) => x.num === k + 1)) return;   /* 1 からの連番でなければ触らない */
+  const heads = items.filter(x => x.node).length;
+  if (!heads || heads === items.length) return;          /* 混ざっていなければ何もしない */
+  const endOf = k => k + 1 < items.length ? items[k + 1].i : c.length;
+  const hasBody = (x, k) => x.node ? x.node.c.length > 0 : endOf(k) - x.i > 1;
+  const promote = items.filter(hasBody).length * 2 >= items.length;
+  console.log('  ・' + (node.n || '') + (node.t || '') + ' の列挙 1．〜' + items.length
+              + '． を' + (promote ? '見出し' : '本文') + 'に揃えた');
+  const out = c.slice(0, items[0].i);
+  items.forEach((x, k) => {
+    const body = c.slice(x.i + 1, endOf(k));
+    if (promote) {
+      const n = {n:x.num + '．', t:x.node ? x.node.t : x.title,
+                 c:x.node ? x.node.c.concat(body) : body};
+      out.push(n);
+    } else {
+      out.push(x.node ? x.node.n + ' ' + x.node.t : x.num + '． ' + x.title);
+      (x.node ? x.node.c : []).forEach(b => out.push(b));
+      body.forEach(b => out.push(b));
+    }
+  });
+  node.c = out;
+}
+console.log('列挙の整え直し:');
+book.forEach(unswallow);
+book.forEach(alignRun);
+
+/* ③ 列挙の途中に親の本文として残ってしまった段落を、直前の項目へ戻す */
+function reattach(node){
+  node.c.forEach(e => { if (typeof e !== 'string') reattach(e); });
+  const num = e => typeof e === 'object' && /^[0-9]+．$/.test(e.n || '');
+  const last = node.c.reduce((a, e, i) => num(e) ? i : a, -1);
+  if (last < 0) return;
+  const out = [];
+  let cur = null;
+  node.c.forEach((e, i) => {
+    if (num(e)) { cur = e; out.push(e); return; }
+    if (cur && typeof e === 'string' && i < last) {
+      cur.c.push(e);
+      console.log('  ・' + (node.n || '') + (node.t || '') + ' の ' + cur.n + ' へ '
+                  + e.slice(0, 16) + '… を戻した');
+      return;
+    }
+    out.push(e); cur = null;
+  });
+  node.c = out;
+}
+book.forEach(reattach);
+
 /* ---------- 中身の無い見出し（列挙）は親の本文に戻す ---------- */
 function collapse(node){
+  const num = e => typeof e === 'object' && /^[0-9]+．$/.test(e.n || '');
+  /* 同じ親の「１．」のうち一つでも中身があれば、空のものも見出しのまま残す
+     （第9章Ⅶの5．6．のように、見出しだけで本文が無い項目があるため）。
+     どれにも中身が無ければ、ただの列挙なので親の本文に戻す。 */
+  const keep = node.c.some(e => num(e) && e.c.length);
   const out = [];
   node.c.forEach(e => {
     if (typeof e === 'string') { out.push(e); return; }
     collapse(e);
-    /* 中身の無い「１．」は列挙なので親の本文に戻す。節・Ⅰは見出しとして残す */
-    if (!e.c.length && /^[0-9]+．$/.test(e.n || '')) out.push((e.n ? e.n + ' ' : '') + e.t);
+    if (!keep && !e.c.length && num(e)) out.push((e.n ? e.n + ' ' : '') + e.t);
     else out.push(e);
   });
   node.c = out;
