@@ -88,6 +88,10 @@ function flushRun(){
     else { paras.push(r.text); kind = mark ? 'item' : 'body'; headInd = r.ind; }
     const w = width(r.text);
     prevFull = w >= (byInd[r.ind] || 0) - 3 && w >= WRUN * 0.6;
+    /* 「（３）直接還元法及びＤＣＦ法の適用のあり方」のように、右端まで届いていない
+       （１）…の行は見出し。次の行が下がっていても、そこで段落を切る */
+    if (/^（[0-9０-９]{1,2}）/.test(r.text) && !/[。]$/.test(r.text) && w <= WRUN - 6)
+      prevFull = false;
   });
   const c = target.c;
   paras.forEach((p, i) => {
@@ -282,6 +286,42 @@ function collapse(node){
   node.c = out;
 }
 book.forEach(collapse);
+
+/* ---------- 「（１）…」のうち、見出しとして働いているものを節にする ----------
+   告示には、ただ並べただけの列挙（「（１）その不動産に対してわれわれが認める効用」
+   のように、前後の文と続けて一つの文になるもの）と、その下に本文が続く見出し
+   （取引事例比較法の「（１）事例の収集及び選択」など）が、どちらも（１）（２）…で
+   書かれている。（１）から番号が続き、どの項目にも中身が続くものだけを節に起こす。 */
+const PAREN  = /^（([0-9０-９]{1,2})）[\s　]*(.*)$/;
+const ZEN    = t => t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+let split = 0;
+(function deepen(node){
+  node.c.forEach(e => { if (typeof e !== 'string') deepen(e); });
+  const runs = [];
+  let run = null;
+  node.c.forEach((e, i) => {
+    if (typeof e !== 'string') { run = null; return; }   /* 節が挟まるところで切る */
+    const m = PAREN.exec(e);
+    if (m) {
+      if (!run) { run = []; runs.push(run); }
+      run.push({at:i, no:'（' + m[1] + '）', num:+ZEN(m[1]), t:m[2],
+                ok:!!m[2] && m[2].length <= 30 && !/[。]$/.test(e), body:false});
+    } else if (run) run[run.length - 1].body = true;     /* 項目に続く中身 */
+  });
+  const live = runs.filter(r => r.length > 1 && r.every((x, i) => x.ok && x.body && x.num === i + 1));
+  if (!live.length) return;
+  const open = new Map();
+  live.forEach(r => r.forEach(x => open.set(x.at, {n:x.no, t:x.t, c:[]})));
+  const out = [];
+  let cur = null;
+  node.c.forEach((e, i) => {
+    if (open.has(i)) { cur = open.get(i); out.push(cur); split++; return; }
+    if (cur && typeof e === 'string') { cur.c.push(e); return; }
+    cur = null; out.push(e);
+  });
+  node.c = out;
+})({c:book});
+console.log('（１）… を見出しに起こした数:', split);
 
 /* ---------- 半角数字まわりの余分な空白を詰める（「第 3 章」→「第3章」） ---------- */
 const tidy = s => s.replace(/(?<=[^\x00-\xff])[ \u3000]+(?=[0-9])|(?<=[0-9])[ \u3000]+(?=[^\x00-\xff])/g, '');

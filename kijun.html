@@ -365,6 +365,9 @@ const addTo = (map, key, entry) => {
   const nodeAt = a => { let n = BOOK[a[0]]; a[1].forEach(i => { n = subs(n)[i]; }); return n; };
   const destOf = r => RAT[r] ? nodeAt(RAT[r]) : null;
   /* 枝の中にだけ置き場所が書いてあるとき用 */
+  /* r の下の枝に、この場所とは別のところを指すものがあるか */
+  const splits = (r, host) => Object.keys(RAT).some(k =>
+    k.length > r.length && k.indexOf(r) === 0 && nodeAt(RAT[k]) !== host);
   const deeper = r => {
     let best = null;
     Object.keys(RAT).forEach(k => {
@@ -419,7 +422,8 @@ const addTo = (map, key, entry) => {
         if (!plan[i] && plan[i + 1] && !plan[i + 1].far)
           plan[i] = {node:plan[i + 1].node, far:false};
       const move = plan;
-      const any = move.some(m => m && m.node !== host);
+      const any = move.some((m, i) => m &&
+        (m.node !== host || splits(ref + unit.kids[i].no, host)));
 
       if (!any) {                              /* 移さず、丸ごとこの場所へ */
         const e = build(unit, ref);
@@ -450,7 +454,8 @@ const addTo = (map, key, entry) => {
 
     ryuiFor(ch).forEach(it => {
       const subList = subs(it);
-      const hosts = subList.map(sub => destOf(it.n + sub.n));
+      const hosts = subList.map(sub => { const r = it.n + sub.n;
+        return destOf(r) || deeper(r); });
       /* 配置表に場所の無いものは、次に場所のある項目と同じところの先頭へ
          （無ければ直前の項目と同じところの末尾へ） */
       const front = subList.map(() => false);
@@ -587,16 +592,17 @@ function renderNode(node, level, path){
     head.addEventListener('click', () => toggle(box));
     byPath.set(path.join('.'), box);
   }
+  /* 留意事項は、その見出しの本文のすぐ後ろ、枝分かれする前に置く。
+     枝の無い見出しではその文言の後、枝のある見出しでは枝の前になり、
+     どちらも教材が枠を置いている位置と同じになる */
+  const rl = ryuiByNode.get(node);
+  if (rl) box.appendChild(ryuiSlot(rl, level + 1, path));
   const kids = subs(node);
   if (kids.length) {
     const group = el('div', 'group');
     kids.forEach((k, i) => group.appendChild(renderNode(k, level + 1, path.concat(i))));
     box.appendChild(group);
   }
-  /* 留意事項はその見出しの中身の後ろに置く（告示と同じく、
-     「Ⅳ収益還元法」なら 1．意義 … の後） */
-  const rl = ryuiByNode.get(node);
-  if (rl) box.appendChild(ryuiSlot(rl, level + 1, path));
   return box;
 }
 
