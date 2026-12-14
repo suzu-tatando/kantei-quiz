@@ -47,8 +47,12 @@ function flushRun(){
   run.forEach(r => { byInd[r.ind] = Math.max(byInd[r.ind] || 0, width(r.text)); });
   const WRUN = Math.max(...run.map(r => width(r.text)));
 
-  /* 「①○○について」のような見出し行は、前後の本文とつなげない */
-  const HEAD = t => MARK.test(t) && /について$/.test(t) && t.length <= 60;
+  /* 「①○○について」のような見出し行、および記号で始まる短い行
+     （（２）建物の用途毎に特に留意すべき個別的要因 など）は、
+     前後の本文とつなげない */
+  const HEAD = t => MARK.test(t) &&
+    (/について$/.test(t) ? t.length <= 60 && width(t) <= FULL - 2
+                         : !/[。）]$/.test(t) && width(t) <= FULL - 6);
   const paras = [];
   let kind = null, headInd = 0, prevFull = false, prevHead = false;
   run.forEach(r => {
@@ -56,7 +60,11 @@ function flushRun(){
     const last = paras.length ? paras[paras.length - 1] : '';
     let cont;
     if (!paras.length || mark || !prevFull || prevHead || HEAD(r.text)) cont = false;
-    else if (kind === 'item') cont = r.ind >= headInd + 2;
+    /* 列挙のぶら下げ。ただし「③ 定期借地権…留意すべき事／項は次のとおりである。」
+       のように下がらずに折り返す場所があるので、前の行が文の途中で終わって
+       いれば、同じ字下げでもつなぐ */
+    else if (kind === 'item')
+      cont = r.ind >= headInd + 2 || (r.ind >= headInd && !/[。）」』]$/.test(last));
     else cont = r.ind < headInd || (r.ind === headInd && !/[。）」』]$/.test(last));
     if (cont) paras[paras.length - 1] += r.text;
     else { paras.push(r.text); kind = mark ? 'item' : 'body'; headInd = r.ind; }
@@ -67,9 +75,10 @@ function flushRun(){
   const c = target.c;
   paras.forEach((p, i) => {
     const prev = c.length ? c[c.length - 1] : null;
+    /* 記号で始まる行でも、紙面の右端まで届いていれば折り返しの途中。
+       改ページで切れた「②…行う義／務が発生している…」をつなぐ */
     const wrapped = typeof prev === 'string' && !/[。）」』：]$/.test(prev) &&
-                    prev.length > 20 && !/^[・①-⑳（(アイウエオ]/.test(prev) &&
-                    !/について$/.test(prev) && !HEAD(p);
+                    prev.length > 20 && !HEAD(p) && !HEAD(prev);
     if (i === 0 && wrapped) c[c.length - 1] = prev + p;
     else c.push(p);
   });
