@@ -251,6 +251,11 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 .qtext .sub{display:grid;grid-template-columns:2.3em minmax(0,1fr)}
 .qtext .sub2{padding-left:2.3em}
 .kaitag{font-family:-apple-system,sans-serif;font-size:10.5px;color:var(--kai);background:var(--kaibg);border-radius:4px;padding:0 6px}
+.arts{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px;font-family:-apple-system,sans-serif}
+.arts .ah{font-size:11px;color:var(--sub);letter-spacing:.06em}
+.arts ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px}
+.arts li{font-size:13px;line-height:1.5;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:6px;padding:1px 7px}
+.arts:empty{display:none}
 details.rt{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
 details.rt summary{cursor:pointer;font-size:13px;color:var(--sub);font-family:-apple-system,sans-serif;list-style:none}
 details.rt summary::-webkit-details-marker{display:none}
@@ -413,6 +418,7 @@ body.sheet .krow.norm mark.open{background:linear-gradient(transparent 42%,var(-
         <div class="meta"><span id="st-meta"></span><span class="dots" id="st-dots"></span><span id="st-kai"></span></div>
         <p class="qq" id="st-q"></p>
         <div class="qtext" id="st-text"></div>
+        <div class="arts" id="st-arts"></div>
         <details class="rt" id="st-rt"><summary>論点を見る</summary><div id="st-rtb"></div></details>
       </div>
       <button class="tap" id="st-tap">頭の中で答案を組み立ててから<br>タップして骨子・解答例を表示</button>
@@ -640,6 +646,7 @@ function renderCard(){
   $("#st-kai").innerHTML=c.partial?'<span class="kaitag">改正で一部除外</span>':'';
   $("#st-q").textContent=c.title;
   $("#st-text").innerHTML=c.q;
+  $("#st-arts").innerHTML=artsHtml(c.id);
   $("#st-rtb").innerHTML=c.r;
   $("#st-rt").open=false;
   paintAnswer();
@@ -648,6 +655,23 @@ function renderCard(){
   $("#next").disabled=$("#next2").disabled = pos===deck.length-1;
   highlightRow(c.id);
   window.scrollTo(0,0);
+}
+/* 解答例で使う条文（minpo-data.js の MINPO_ARTS）を、同じ条ごとにまとめて表示する */
+function artsHtml(id){
+  var list=(window.MINPO_ARTS||{})[id];
+  if(!list||!list.length) return "";
+  var groups=[];
+  list.forEach(function(s){
+    var m=s.match(/^(.*?\d+条(?:の\d+)?)(.*)$/);
+    var base=m?m[1]:s, rest=m?m[2]:"";
+    var g=groups.length&&groups[groups.length-1].base===base?groups[groups.length-1]:null;
+    if(!g){ g={base:base,rest:[]}; groups.push(g); }
+    g.rest.push(rest);
+  });
+  return '<div class="ah">解答で使う条文</div><ul>'+groups.map(function(g){
+    var parts=g.rest.length>1?g.rest.map(function(r){return r||"本文";}):g.rest;
+    return '<li>'+esc(g.base+parts.join("・"))+'</li>';
+  }).join("")+'</ul>';
 }
 function paintAnswer(){
   var c=deck[pos]; if(!c) return;
