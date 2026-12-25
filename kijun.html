@@ -119,6 +119,8 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
   text-decoration-color:color-mix(in srgb,var(--ryui) 85%,transparent);
   text-decoration-thickness:1.5px}
 .text p:last-child{margin-bottom:0}
+/* 教材で太字に組まれている箇所 */
+.text p strong,.hd2 .t strong{font-weight:700}
 .text p.li{text-indent:0;padding-left:2.4em;text-indent:-2.4em;margin-bottom:.2em}
 .text p.li+p:not(.li){margin-top:.5em}
 
@@ -254,6 +256,7 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 <script src="kijun-ryui.js"></script>
 <script src="kijun-math.js"></script>
 <script src="kijun-ryuimap.js"></script>
+<script src="kijun-bold.js"></script>
 <script>
 'use strict';
 const BOOK = window.KIJUN_TEXT || [];
@@ -261,6 +264,7 @@ const RYUI = window.KIJUN_RYUI || [];          /* 別告示「運用上の留意
 const RYUI_LEAD = window.KIJUN_RYUI_LEAD || [];
 const MATH = window.KIJUN_MATH || [];    /* 崩れた数式の組み直し表 */
 const RAT  = window.KIJUN_RYUI_AT || {};  /* 留意事項を置く基準の見出し */
+const BOLD = window.KIJUN_BOLD || {};    /* 教材で太字に組まれている箇所 */
 /* 留意事項の大項目は「総論第○章」単位。章から引けるようにしておく */
 const ryuiFor = ch => RYUI.filter(r => ch.p === '附則' ? r.p === '附則'
                                                       : (r.p === ch.p && '第' + r.ch + '章' === ch.n));
@@ -269,6 +273,22 @@ function el(tag, cls, text){
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;
+  return e;
+}
+/* 教材が太字に組んでいる所だけを太くする。表に無い文言はそのまま */
+function boldEl(tag, cls, text){
+  const rs = BOLD[text];
+  if (!rs) return el(tag, cls, text);
+  const e = el(tag, cls);
+  let i = 0;
+  rs.forEach(r => {
+    const a = Math.max(i, r[0]), b = Math.min(text.length, r[1]);
+    if (b <= a) return;
+    if (a > i) e.appendChild(document.createTextNode(text.slice(i, a)));
+    e.appendChild(el('strong', null, text.slice(a, b)));
+    i = b;
+  });
+  if (i < text.length) e.appendChild(document.createTextNode(text.slice(i)));
   return e;
 }
 const paras   = n => n.c.filter(x => typeof x === 'string');
@@ -538,7 +558,7 @@ function textBlock(rawList){
   const list = applyMath(rawList);
   list.forEach(t => {
     if (typeof t !== 'string') { mathEls(t.math).forEach(e => box.appendChild(e)); return; }
-    box.appendChild(el('p', MARK.test(t) ? 'li' : null, t));
+    box.appendChild(boldEl('p', MARK.test(t) ? 'li' : null, t));
   });
   return box;
 }
@@ -551,7 +571,7 @@ function ryuiRow(entry, level, path){
   if (has) { head.type = 'button'; head.setAttribute('aria-expanded', 'false'); }
   head.appendChild(el('span', 'mk sans', has ? '›' : '·'));
   head.appendChild(el('span', 'chip sans', '留意'));
-  head.appendChild(el('span', 't', entry.title || '運用上の留意事項'));
+  head.appendChild(boldEl('span', 't', entry.title || '運用上の留意事項'));
   head.appendChild(el('span', 'ref', entry.ref));
   box.appendChild(head);
   if (has) {
@@ -582,7 +602,7 @@ function renderNode(node, level, path){
   if (body.length) { head.type = 'button'; head.setAttribute('aria-expanded', 'false'); }
   head.appendChild(el('span', 'mk sans', body.length ? '›' : '·'));
   if (node.n) head.appendChild(el('span', 'no', node.n));
-  head.appendChild(el('span', 't', node.t));
+  head.appendChild(boldEl('span', 't', node.t));
   box.appendChild(head);
 
   if (body.length) {
