@@ -253,8 +253,18 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 .kaitag{font-family:-apple-system,sans-serif;font-size:10.5px;color:var(--kai);background:var(--kaibg);border-radius:4px;padding:0 6px}
 .arts{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px;font-family:-apple-system,sans-serif}
 .arts .ah{font-size:11px;color:var(--sub);letter-spacing:.06em}
-.arts ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px}
-.arts li{font-size:13px;line-height:1.5;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:6px;padding:1px 7px}
+.arts .jb{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.arts .jb:last-child{border-bottom:0}
+.arts .jh{padding:6px 0 2px;font-size:14px;line-height:1.5}
+.arts .jn{color:var(--accent);font-weight:600}
+.arts .jc{color:var(--sub);font-size:12.5px}
+.arts .jr{color:var(--accent);font-size:12px;margin-left:.4em}
+.arts .jbody{padding:0 0 8px 1.2em;font-size:14px;line-height:1.8;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.arts .jp{display:grid;grid-template-columns:1.3em minmax(0,1fr);margin:2px 0;padding-left:4px;border-left:3px solid transparent}
+.arts .ji{display:grid;grid-template-columns:2em minmax(0,1fr);padding-left:4px;border-left:3px solid transparent}
+.arts .ji .ji{margin-left:.5em}
+.arts .hit{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.arts .pn{color:var(--sub)}
 .arts:empty{display:none}
 details.rt{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
 details.rt summary{cursor:pointer;font-size:13px;color:var(--sub);font-family:-apple-system,sans-serif;list-style:none}
@@ -464,6 +474,7 @@ body.sheet .krow.norm mark.open{background:linear-gradient(transparent 42%,var(-
 </div>
 
 <script src="minpo-data.js"></script>
+<script src="minpo-jobun.js"></script>
 <script>
 (function(){
 "use strict";
@@ -656,9 +667,9 @@ function renderCard(){
   highlightRow(c.id);
   window.scrollTo(0,0);
 }
-/* 解答例で使う条文（minpo-data.js の MINPO_ARTS）を、同じ条ごとにまとめて表示する */
+/* 解答例で使う条文：MINPO_ARTS（項・号まで）を条ごとにまとめ、MINPO_JOBUN の本文を条ごと全文で（開閉なしで）出す。解答で使う項・号に色を付ける */
 function artsHtml(id){
-  var list=(window.MINPO_ARTS||{})[id];
+  var list=(window.MINPO_ARTS||{})[id], J=window.MINPO_JOBUN||{};
   if(!list||!list.length) return "";
   var groups=[];
   list.forEach(function(s){
@@ -668,10 +679,35 @@ function artsHtml(id){
     if(!g){ g={base:base,rest:[]}; groups.push(g); }
     g.rest.push(rest);
   });
-  return '<div class="ah">解答で使う条文</div><ul>'+groups.map(function(g){
+  function sentence(t){ return esc(t); }
+  function itemsHtml(items,hitGo,depth){
+    return (items||[]).map(function(it,ix){
+      var hit=depth===0&&hitGo&&hitGo.indexOf(ix+1)>=0;
+      return '<div class="ji'+(hit?' hit':'')+'"><span class="pn">'+esc(it.n)+'</span><span>'+sentence(it.s)+itemsHtml(it.i,null,depth+1)+'</span></div>';
+    }).join("");
+  }
+  var html=groups.map(function(g){
+    var a=J[g.base], hitP={}, whole=false;
+    g.rest.forEach(function(r){
+      var m=r.match(/^(?:第?(\d+)項)?(?:第?(\d+)号)?/), ko=m&&m[1]?+m[1]:0, go=m&&m[2]?+m[2]:0;
+      if(!ko&&!go){ whole=true; return; }
+      var k=ko||1; hitP[k]=hitP[k]||[]; if(go) hitP[k].push(go); else hitP[k].push(0);
+    });
     var parts=g.rest.length>1?g.rest.map(function(r){return r||"本文";}):g.rest;
-    return '<li>'+esc(g.base+parts.join("・"))+'</li>';
-  }).join("")+'</ul>';
+    var label=parts.join("・");
+    var name=g.base.replace(/^(借地借家法|不動産登記法)/,'$1 ');
+    var sum='<div class="jh"><span class="jn">'+esc(name)+'</span>'+(a&&a.c?' <span class="jc">'+esc(a.c)+'</span>':'')+(label?'<span class="jr">'+esc(label)+'</span>':'')+'</div>';
+    if(!a) return '<div class="jb">'+sum+'<div class="jbody">（本文なし）</div></div>';
+    var multi=a.p.length>1;
+    var body=a.p.map(function(p,ix){
+      var h=hitP[ix+1], pHit=!whole&&h&&h.indexOf(0)>=0;
+      var gos=h?h.filter(function(x){return x>0}):null;
+      var num=p.n||(multi?"１":"");
+      return '<div class="jp'+(pHit?' hit':'')+'"><span class="pn">'+esc(num)+'</span><span>'+sentence(p.s)+itemsHtml(p.i,gos,0)+'</span></div>';
+    }).join("");
+    return '<div class="jb">'+sum+'<div class="jbody">'+body+'</div></div>';
+  }).join("");
+  return '<div class="ah">解答で使う条文</div>'+html;
 }
 function paintAnswer(){
   var c=deck[pos]; if(!c) return;
