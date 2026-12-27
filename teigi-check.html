@@ -322,6 +322,10 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 }
 .qrow.active{background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .qrow.active .qt{font-weight:600}
+.tin{width:100%;padding:10px 12px;margin-bottom:8px;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg);font-size:13px}
+#sy-msg.err{color:var(--ng)}
+#sy-msg.ok{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -362,15 +366,34 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
         入れ子をたどるなら <a href="teigi.html" style="color:var(--accent);font-weight:600;text-decoration:none">定義の入れ子 ›</a><br>
         条文ごと覚えるなら <a href="checkbook.html" style="color:var(--accent);font-weight:600;text-decoration:none">基準・留意事項 暗記チェックブック ›</a>
       </div>
+      <div class="muted sans" id="syncstate" style="margin-top:10px;font-size:11px"></div>
       <div class="rowbtns">
-        <button class="pbtn sec" id="open-share" style="flex:0 0 auto;min-width:0;font-weight:400;font-size:12px;padding:7px 12px">端末間で記録を移す</button>
+        <button class="pbtn sec" id="open-share" style="flex:0 0 auto;min-width:0;font-weight:400;font-size:12px;padding:7px 12px">端末間で記録を共有</button>
         <button class="pbtn sec" id="reset" style="flex:0 0 auto;min-width:0;font-weight:400;font-size:12px;padding:7px 12px">正誤の記録をリセット</button>
       </div>
     </div>
 
     <!-- 端末間の引き継ぎ -->
     <div class="card hidden" id="sharepanel" style="padding:16px 18px">
-      <div class="sans" style="font-weight:700;font-size:13px;margin-bottom:6px">記録を他の端末へ移す</div>
+      <div class="sans" style="font-weight:700;font-size:13px;margin-bottom:6px">自動同期（Googleスプレッドシート）</div>
+      <div class="sans" style="font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:8px">
+        Apps Script のウェブアプリURLと合言葉を入れると、解答するたびに口述・四択の記録が自動で同期されます。<br>
+        iPhone と iPad など、使う端末すべてで同じ内容を入力してください。<br>
+        <b>他のチェックブックとは別のスプレッドシート</b>（同じ Code.gs を貼ったもの）を使ってください。<br>
+        シートの Q1・Q2 は1語目の口述・四択、Q3・Q4 は2語目の口述・四択…の順です。
+      </div>
+      <input id="sy-url" class="tin sans" placeholder="ウェブアプリのURL（末尾が /exec）" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input id="sy-key" class="tin sans" placeholder="合言葉（スクリプトの SECRET と同じ文字列）" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="rowbtns">
+        <button class="pbtn" id="sy-save">保存して同期</button>
+        <button class="pbtn sec" id="sy-now">今すぐ同期</button>
+        <button class="pbtn sec" id="sy-off">自動同期を止める</button>
+      </div>
+      <div class="muted sans" id="sy-msg" style="margin-top:6px"></div>
+
+      <div style="border-top:1px solid var(--line);margin:16px 0 12px"></div>
+
+      <div class="sans" style="font-weight:700;font-size:13px;margin-bottom:6px">手動で引き継ぐ</div>
       <div class="sans" style="font-size:12px;color:var(--sub);line-height:1.7">
         リンクを作って AirDrop やメモで送り、相手の端末の Safari で開いてください。ファイルでのやりとりもできます。
       </div>
@@ -528,7 +551,7 @@ var LS = "kanteiTeigiCheck.v1";
 var KEEP = 5;      /* 保存する履歴の数 */
 var USE  = 3;      /* 苦手判定に使う直近の回数 */
 
-var state = { hist:{}, n:{}, hist4:{}, n4:{}, last:null, last4:null, lines:true, lvf:"all", ver:2 };
+var state = { hist:{}, n:{}, hist4:{}, n4:{}, last:null, last4:null, lines:true, lvf:"all", sync:null, syncAt:0, gen:null, ver:2 };
 try{
   var raw=localStorage.getItem(LS);
   if(raw) state = Object.assign(state, JSON.parse(raw));
@@ -540,7 +563,7 @@ if(!state.n4) state.n4={};
 function save(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
 
 var $=function(s){return document.querySelector(s)};
-var deck=[], pos=0, listCtx=null, current="home";
+var deck=[], pos=0, listCtx=null, current="home", posDirty=false;
 var roundLog={}, roundLabel="", roundBase=null;
 
 /* 出題範囲（重要度フィルタ） */
@@ -566,6 +589,7 @@ function record(id, ok, m){
   s.h[id]=h;
   s.n[id]=next;
   save();
+  scheduleSync();
 }
 /* 0（完璧）〜6（直近ほど間違い多い）。未出題は 3.5 で中間に置く */
 function wrongScore(id,m){
@@ -747,6 +771,7 @@ function defHtml(c){
 }
 function renderCard(){
   var c=deck[pos]; if(!c) return;
+  if(state.last!==c.id) posDirty=true;      /* この端末で位置が進んだ */
   state.last=c.id; save();
   $("#st-meta").innerHTML = esc(badge(c))+"　"+esc(c.ch)+"　（"+(pos+1)+"／"+deck.length+"）"
     +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
@@ -1125,7 +1150,8 @@ function applyRecords(p, mode){
   }
   merge(p.rec);
   merge(p.rec4,"q");
-  save(); renderHome();
+  save();
+  if(!$("#q").value.trim()) renderHome();   /* 検索中は一覧を描き直さない */
 }
 var pendingImport=null;
 function impInfo(a,b){
@@ -1141,8 +1167,8 @@ function askImport(payload){
   $("#importpanel").classList.remove("hidden");
   return true;
 }
-$("#imp-merge").onclick=function(){ if(pendingImport) applyRecords(pendingImport,"merge"); closeImport("記録を結合しました。"); };
-$("#imp-replace").onclick=function(){ if(pendingImport) applyRecords(pendingImport,"replace"); closeImport("記録を置き換えました。"); };
+$("#imp-merge").onclick=function(){ if(pendingImport) applyRecords(pendingImport,"merge"); scheduleSync(); closeImport("記録を結合しました。"); };
+$("#imp-replace").onclick=function(){ if(pendingImport) applyRecords(pendingImport,"replace"); scheduleSync(); closeImport("記録を置き換えました。"); };
 $("#imp-cancel").onclick=function(){ closeImport(""); };
 function closeImport(msg){
   pendingImport=null;
@@ -1150,7 +1176,155 @@ function closeImport(msg){
   if(msg) alert(msg);
 }
 
-$("#open-share").onclick=function(){ $("#sharepanel").classList.toggle("hidden"); };
+/* ===== Googleスプレッドシートとの自動同期 =====
+   CORSの制約を避けるため JSONP（<script>タグ）で通信する。
+   記録は1語4バイト（口述・四択）に圧縮しているので，URLは1000文字以内に収まる。 */
+function jsonp(url, done, timeoutMs){
+  var name="__cb"+Date.now()+Math.floor(Math.random()*1e6);
+  var s=document.createElement("script"), finished=false;
+  function cleanup(){
+    clearTimeout(timer);
+    try{ delete window[name]; }catch(e){ window[name]=undefined; }
+    if(s.parentNode) s.parentNode.removeChild(s);
+  }
+  var timer=setTimeout(function(){
+    if(finished) return; finished=true; cleanup(); done(new Error("timeout"));
+  }, timeoutMs||20000);
+  window[name]=function(res){ if(finished) return; finished=true; cleanup(); done(null,res); };
+  s.onerror=function(){ if(finished) return; finished=true; cleanup(); done(new Error("network")); };
+  s.src=url+(url.indexOf("?")<0?"?":"&")+"cb="+name+"&_="+Date.now();
+  document.head.appendChild(s);
+}
+function syncConfigured(){ return !!(state.sync && state.sync.url && state.sync.key); }
+function syncMsg(text, cls){
+  var el=$("#sy-msg"); if(!el) return;
+  el.textContent=text; el.className="muted sans"+(cls?" "+cls:"");
+}
+function syncStamp(){
+  var el=$("#syncstate"); if(!el) return;
+  if(!syncConfigured()){ el.textContent=""; return; }
+  el.textContent = state.syncAt ? "最終同期 "+new Date(state.syncAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "自動同期：待機中";
+}
+var syncing=false, syncTimer=null, syncAgain=false, syncWaiters=[];
+function syncDone(err){
+  var ws=syncWaiters; syncWaiters=[];
+  ws.forEach(function(f){ try{ f(err||null); }catch(e){} });
+}
+/* 同期用の並び：用語ごとに［口述2バイト・四択2バイト］。Code.gs の Q1,Q2＝1語目，Q3,Q4＝2語目… */
+function encodeSync(){
+  var b=[];
+  function put(h,n){
+    var bits=0;
+    for(var k=0;k<h.length;k++) if(h[k]) bits|=1<<k;
+    b.push(Math.min(255,n), (h.length<<5)|(bits&31));
+  }
+  ALL.forEach(function(c){
+    put(histOf(c.id), attemptsOf(c.id));
+    put(histOf(c.id,"q"), attemptsOf(c.id,"q"));
+  });
+  while(b.length && !b[b.length-1] && !b[b.length-2]) b.length-=2;
+  return "1"+btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeSync(payload){
+  if(String(payload).charAt(0)!=="1") throw new Error("形式が違います");
+  var s=payload.slice(1).replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s+="=";
+  var bin=atob(s), out={rec:{}, rec4:{}, count:0, count4:0};
+  for(var i=0;i+1<bin.length;i+=2){
+    var slot=i/2, c=ALL[slot>>1]; if(!c) break;
+    var n=bin.charCodeAt(i), v=bin.charCodeAt(i+1), len=(v>>5)&7, h=[];
+    if(!n && !len) continue;
+    for(var k=0;k<len;k++) h.push((v>>k)&1);
+    if(slot&1){ out.rec4[c.id]={h:h,n:n||len}; out.count4++; }
+    else      { out.rec[c.id] ={h:h,n:n||len}; out.count++; }
+  }
+  return out;
+}
+var syncEpoch=0;      /* 設定変更・リセットのたびに増やし，古い応答を無視する */
+function syncNow(silent, cb){
+  if(cb) syncWaiters.push(cb);
+  if(!syncConfigured()){ if(!silent) syncMsg("URLと合言葉を入力してください。","err"); syncDone(new Error("unconfigured")); return; }
+  if(syncing){ syncAgain=true; if(!silent) syncMsg("同期中…"); return; }
+  syncing=true;
+  if(!silent) syncMsg("同期中…");
+  /* 位置はこの端末で進んだときだけ送る（最後に動かした端末の位置が残る） */
+  var epoch=syncEpoch, sentLast=state.last;
+  var sendPos = posDirty ? ALL.findIndex(function(c){return c.id===sentLast}) : -1;
+  var url=state.sync.url
+    +"?a=sync&k="+encodeURIComponent(state.sync.key)
+    +"&d="+encodeURIComponent(encodeSync())
+    +(typeof state.gen==="number" ? "&g="+state.gen : "")
+    +(sendPos>=0 ? "&p="+sendPos : "");
+  jsonp(url, function(err,res){
+    syncing=false;
+    var fail=null;
+    if(epoch!==syncEpoch){
+      fail=new Error("stale");
+    }else if(err){
+      fail=err;
+      if(!silent) syncMsg("接続できませんでした（"+(err.message==="timeout"?"応答なし":"通信エラー")+"）。URLが正しいか，スクリプトが「全員」に公開されているかご確認ください。","err");
+    }else if(!res || !res.ok){
+      var m = (res && res.err==="key") ? "合言葉が一致しません。" : "同期に失敗しました（"+((res&&res.err)||"不明")+"）。";
+      fail=new Error(m);
+      if(!silent) syncMsg(m,"err");
+    }else{
+      try{
+        var d=decodeSync(res.d||"1");
+        if(sendPos>=0 && state.last===sentLast) posDirty=false;
+        if(typeof res.g==="number") state.gen=res.g;
+        /* 続きから用の位置：通信中にこの端末で進んでいなければ合わせる */
+        if(res.reset) posDirty=false;
+        if(!posDirty){
+          if(typeof res.p==="number" && ALL[res.p]) state.last=ALL[res.p].id;
+          else if(res.p===null && res.reset) state.last=null;
+        }
+        state.syncAt=Date.now();
+        /* 通常は結合（通信中に解いた分を消さない）。他端末でリセットされたときだけ置き換える */
+        applyRecords(d, res.reset ? "replace" : "merge");
+        syncStamp();
+        if(res.reset) syncMsg("他の端末で記録が消去されたため，この端末の記録も消去しました。","ok");
+        else if(!silent) syncMsg("同期しました（口述 "+d.count+"語・四択 "+d.count4+"語）。","ok");
+      }catch(e){
+        fail=e;
+        if(!silent) syncMsg("受信した記録を読み取れませんでした。","err");
+      }
+    }
+    var again=syncAgain; syncAgain=false;
+    if(again && (!fail || fail.message==="stale")) setTimeout(function(){ syncNow(silent && epoch===syncEpoch); },300);
+    syncDone(fail);
+  });
+}
+/* 解答のたびに呼ぶ（連打しても最後の1回にまとめる） */
+function scheduleSync(){
+  if(!syncConfigured()) return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(function(){ syncNow(true); }, 2500);
+}
+$("#sy-save").onclick=function(){
+  var u=$("#sy-url").value.trim(), k=$("#sy-key").value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){
+    syncMsg("URLは https://script.google.com/… の形式です。","err"); return;
+  }
+  if(!k){ syncMsg("合言葉を入力してください。","err"); return; }
+  u=u.replace(/[?#].*$/,"");
+  if(!state.sync || state.sync.url!==u) state.gen=null;   /* 別のシートの世代番号を持ち込まない */
+  state.sync={url:u, key:k}; syncEpoch++; save();
+  syncNow(false);
+};
+$("#sy-now").onclick=function(){ syncNow(false); };
+$("#sy-off").onclick=function(){
+  state.sync=null; syncEpoch++; clearTimeout(syncTimer); save(); syncStamp();
+  syncMsg("自動同期を止めました。記録はこの端末に残っています。");
+};
+
+$("#open-share").onclick=function(){
+  var p=$("#sharepanel");
+  p.classList.toggle("hidden");
+  if(!p.classList.contains("hidden") && state.sync){
+    $("#sy-url").value=state.sync.url||"";
+    $("#sy-key").value=state.sync.key||"";
+  }
+};
 $("#mk-link").onclick=function(){
   var url=location.origin+location.pathname+"#s="+encodeRecords();
   $("#linkout").value=url;
@@ -1259,10 +1433,23 @@ $("#prev").onclick=$("#prev2").onclick=function(){move(-1)};
 $("#next").onclick=$("#next2").onclick=function(){move(1)};
 
 $("#go-weak").onclick=function(){ startDeck(weakOrder(DATA()), "苦手順"); };
-$("#go-all").onclick=function(){
+function resumeAll(){
   var D=DATA(), i=D.findIndex(function(c){return c.id===state.last});
   startDeck(D, "全語（条文順）");
   if(i>0){ pos=i; renderCard(); }
+}
+$("#go-all").onclick=function(){
+  if(!syncConfigured()){ resumeAll(); return; }
+  /* 他の端末で進んだ位置を取りに行ってから開く（遅いときは待たせずに開始） */
+  var btn=$("#go-all"), keep=btn.innerHTML, started=false;
+  btn.innerHTML='続きから<small>最新の位置を確認中…</small>';
+  function go(){
+    if(started) return;
+    started=true; btn.innerHTML=keep;
+    if(current==="home") resumeAll();
+  }
+  setTimeout(go, 2500);
+  syncNow(true, go);
 };
 $("#go-shuffle").onclick=function(){
   var a=DATA();
@@ -1279,11 +1466,33 @@ $("#go-q4k").onclick=function(){
 $("#q4prev").onclick=function(){ qmove(-1); };
 $("#q4next").onclick=function(){ qmove(1); };
 $("#q4mid").onclick=qadvance;
-$("#reset").onclick=function(){
-  if(!confirm("口述・四択すべての正誤の記録を消去します。よろしいですか？")) return;
+function clearLocalRecords(){
   state.hist={}; state.n={}; state.hist4={}; state.n4={};
-  state.last=null; state.last4=null;
+  state.last=null; state.last4=null; posDirty=false;
   save(); renderHome();
+}
+$("#reset").onclick=function(){
+  if(!syncConfigured()){
+    if(confirm("口述・四択すべての正誤の記録を消去します。よろしいですか？")) clearLocalRecords();
+    return;
+  }
+  if(!confirm("口述・四択すべての正誤の記録を消去します。\n同期しているiPhone・iPadの記録も，次に開いたときに消去されます。\nよろしいですか？")) return;
+  syncEpoch++; clearTimeout(syncTimer);
+  syncMsg("すべての端末の記録を消去しています…");
+  var url=state.sync.url+"?a=reset&k="+encodeURIComponent(state.sync.key);
+  jsonp(url, function(err,res){
+    if(err || !res || !res.ok){
+      var m = (res && res.err==="key") ? "合言葉が一致しません。" : "サーバーに接続できませんでした。";
+      syncMsg(m+"（消去していません）","err");
+      if(confirm(m+"\nこの端末の記録だけを消去しますか？\n（他の端末の記録は残り，次の同期で戻ってくる場合があります）")) clearLocalRecords();
+      return;
+    }
+    if(typeof res.g==="number") state.gen=res.g;
+    clearLocalRecords();
+    state.syncAt=Date.now(); save(); syncStamp();
+    syncMsg("すべての端末の記録を消去しました。","ok");
+    alert("すべての端末の記録を消去しました。\n他の端末は，次にアプリを開いたときに反映されます。");
+  });
 };
 $("#toggleLines").onclick=function(){ state.lines=!state.lines; save(); applyLines(); };
 function applyLines(){
@@ -1344,6 +1553,12 @@ document.addEventListener("keydown",function(e){
 applyLines();
 show("home");
 checkHash();
+syncStamp();
+syncNow(true);
+/* 別の端末で解いた後にこちらへ戻ってきたときのため，復帰時にも取りに行く */
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden) syncNow(true);
+});
 if(!ALL.length){ $("#chapters").innerHTML='<div class="empty">データ（teigi-data.js / teigi-kijun.js）が読み込めませんでした。</div>'; }
 })();
 </script>
