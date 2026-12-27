@@ -448,9 +448,60 @@ rows.forEach(r => {
   r.z = w.filter((x, i) => w.indexOf(x) === i).join("／").replace(/、/g, "，");
 });
 
+/* ---------- 基準アコーディオン（kijun.html）で開く場所（g） ----------
+   [表示名, 場所, 目印]。場所は基準なら kijun.html の #c章.枝番，留意事項は 'r'（目印の文から探す）。
+   目印は該当する段落に含まれる文言で，開いた先で色を付けるのに使う。 */
+function paraIndex(tree, ryui) {
+  const out = [];
+  tree.forEach((ch, ci) => (function walk(n, path, lab) {
+    let k = 0;
+    n.c.forEach(x => {
+      if (typeof x === 'string') out.push({ t: nx(x), at: ryui ? 'r' : 'c' + ci + '.' + (path.length ? path.join('.') : 'x'), lab: lab.join(' ') });
+      else walk(x, path.concat(k++), lab.concat((x.n || '') + (/^第.+節$|^[Ⅰ-Ⅻ]+$/.test(x.n || '') ? '' : x.t || '')));
+    });
+  })(ch, [], [ch.p + ch.n]));
+  return out;
+}
+const PX = { '基準': paraIndex(global.window.KIJUN_TEXT, false), '留意事項': paraIndex(global.window.KIJUN_RYUI, true) };
+function places(en) {
+  const src = en.src || '基準', X = PX[src];
+  const ls = en.k === '鑑定評価報告書の必須記載事項' ? ['鑑定評価報告書には、少なくとも'] : en.d.split('\n');
+  const hits = ls.map((x, li) => {
+    const d = nx(x);
+    for (const L of [d.length, 40, 30, 22, 16, 12, 9]) {
+      if (L > d.length) continue;
+      const h = d.slice(0, L);
+      let m = li ? [] : X.filter(p => p.t.includes(nx(en.k) + 'とは' + h));
+      if (!m.length) m = X.filter(p => p.t.includes(h));
+      if (m.length) return { h: h.slice(0, 40), m };
+    }
+    return null;
+  }).filter(Boolean);
+  const out = []; let rest = hits;
+  while (rest.length) {
+    const key = p => p.at + '|' + p.lab, c = {};
+    rest.forEach(x => new Set(x.m.map(key)).forEach(k => { c[k] = (c[k] || 0) + 1; }));
+    const top = Math.max(...Object.values(c));
+    const best = rest[0].m.map(key).concat(Object.keys(c)).find(k => c[k] === top);
+    const got = rest.filter(x => x.m.some(p => key(p) === best));
+    out.push([src + ' ' + best.split('|')[1], best.split('|')[0], got.map(x => x.h)]);
+    rest = rest.filter(x => got.indexOf(x) < 0);
+  }
+  return en.t === 'list' ? out.slice(0, 1) : out;
+}
+rows.forEach(r => {
+  const e = SRC[r.k], g = [];
+  (e.pr ? places(SRC[e.pr[0]]).concat(places(SRC[e.pr[1]])) : places(e)).forEach(x => {
+    const s = g.find(y => y[0] === x[0] && y[1] === x[1]);
+    if (s) s[2] = s[2].concat(x[2]); else g.push(x);
+  });
+  if (!g.length) { console.error('基準の場所なし:', r.k); process.exit(1); }
+  r.g = g.map(x => [x[0].replace(/、/g, '，'), x[1], x[2]]);
+});
+
 const body = rows.map((r, i) =>
   '{"k":' + JSON.stringify(r.k) + ',"p":' + JSON.stringify(r.p) + ',"c":' + JSON.stringify(r.c) +
-  ',"s":' + JSON.stringify(r.s) + ',"q":' + JSON.stringify(r.q) + ',"o":' + r.o + ',"x":' + (i + 1) + ',"z":' + JSON.stringify(r.z) + '}'
+  ',"s":' + JSON.stringify(r.s) + ',"q":' + JSON.stringify(r.q) + ',"o":' + r.o + ',"x":' + (i + 1) + ',"z":' + JSON.stringify(r.z) + ',"g":' + JSON.stringify(r.g) + '}'
 ).join(',\n');
 
 const header =
@@ -458,6 +509,7 @@ const header =
    章・節の名前は checkbook-data.js（暗記チェックブック）と同じ表記にそろえてある。
    q ＝ 定義の原文が載っている暗記チェックブックの設問。空欄は，チェックブックに原文が無く
    基準の条文位置から割り当てたもの。x ＝ 基準の本文に定義が出てくる順（出題順）。
+   g ＝ 基準アコーディオン（kijun.html）で開く場所 [表示名, 場所, 目印]。
    z ＝ 出典（本文が実際に載っている見出し）。
    o ＝ 記録番号（端末間の同期・共有リンクで使う。変えると記録がずれる）。手で編集しない。生成元: tools/gen-teigi-kijun.js */
 window.TEIGI_KIJUN = [

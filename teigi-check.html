@@ -355,6 +355,15 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 .res{margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.7}
 .res li{padding:5px 0;border-bottom:1px solid var(--line)}
 .res .g{color:var(--ok);font-weight:700}.res .b{color:var(--ng);font-weight:700}
+.kjb{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:44px;margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid var(--accent);background:var(--panel);color:var(--accent);font-size:12.5px;line-height:1.5}
+.kjb span{flex:1}.kjb b{font-size:16px;font-weight:400}
+#kjs{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+#kjs.hidden{display:none}
+#kjs .bx{width:100%;max-width:900px;height:92%;height:92dvh;display:flex;flex-direction:column;background:var(--bg);border-radius:16px 16px 0 0;overflow:hidden}
+#kjs .tp{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+#kjs .tp span{flex:1}
+#kjs .tp button{min-height:40px;padding:6px 16px;border-radius:10px;background:var(--accent);color:#fff;border:0;font-size:13px}
+#kjs iframe{flex:1;width:100%;border:0;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -544,8 +553,11 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
   </div>
 </div>
 
+<div id="kjs" class="hidden" role="dialog" aria-label="不動産鑑定評価基準">
+  <div class="bx"><div class="tp sans"><span>不動産鑑定評価基準</span><button id="kjclose">閉じる</button></div></div>
+</div>
 <script src="teigi-data.js?v=4"></script>
-<script src="teigi-kijun.js?v=4"></script>
+<script src="teigi-kijun.js?v=5"></script>
 <script src="teigi-konran.js"></script>
 <script>
 (function(){
@@ -570,7 +582,7 @@ var ALL = KJ.map(function(m){
     rec:m.o,                      /* 記録番号 */
     k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
     n:e.n||[], card:e.card||"", cq:e.q||m.q||"",
-    t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:m.z||"",
+    t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:m.z||"", g:m.g||[],
     kon:KON[e.k]||[],             /* 取り違えやすい用語 */
     part:m.p, ch:m.c, sec:m.s||""
   };
@@ -583,7 +595,7 @@ var ALL = KJ.map(function(m){
   TG.forEach(function(e){
     if(seen[e.k]) return;
     extra.push({ id:e.k, no:++max, rec:max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
-      n:e.n||[], card:e.card||"", cq:e.q||"", t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:"", kon:KON[e.k]||[],
+      n:e.n||[], card:e.card||"", cq:e.q||"", t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:"", g:[], kon:KON[e.k]||[],
       part:"その他", ch:"章の対応表にない用語", sec:"" });
   });
   ALL = ALL.concat(extra);
@@ -676,10 +688,41 @@ function askText(c){
 function footHtml(c){
   var h="";
   if(c.nt) h+='<div class="note sans"><b>注記（原文ではありません）</b><br>'+esc(c.nt)+'</div>';
-  h+='<div class="srcline sans">'+esc(rangeText(c))+'<br>出典：'+esc(c.src)+'　'+esc(c.z);
+  h+='<div class="srcline sans">'+esc(rangeText(c))+(c.g.length ? "" : '<br>出典：'+esc(c.src)+'　'+esc(c.z));
   if(c.sc) h+='<br>重要度の点数：配点'+c.sc[0]+'×頻度'+c.sc[1]+'＋印象'+c.sc[2]+'＝'+(c.sc[0]*c.sc[1]+c.sc[2])+'点';
-  return h+'</div>';
+  h+='</div>';
+  c.g.forEach(function(x,i){
+    h+='<button class="kjb sans" data-kj="'+esc(c.id)+'" data-i="'+i+'"><span>出典：'+esc(x[0])+'<br>基準の本文で開く</span><b>›</b></button>';
+  });
+  return h;
 }
+/* 基準アコーディオン（kijun.html）を重ねて開く。問題の位置はそのまま残る */
+function openKijun(x){
+  var f=document.createElement("iframe");
+  f.title="不動産鑑定評価基準";
+  f.src="kijun.html?embed=1&m="+encodeURIComponent(x[2].join("~"))+"#"+x[1];
+  var old=$("#kjs iframe"); if(old) old.remove();
+  $("#kjs .bx").appendChild(f);
+  $("#kjs").classList.remove("hidden");
+  document.documentElement.style.overflow="hidden";
+  $("#kjclose").focus();
+}
+function closeKijun(){
+  $("#kjs").classList.add("hidden");
+  var f=$("#kjs iframe"); if(f) f.remove();
+  document.documentElement.style.overflow="";
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest && e.target.closest("[data-kj]");
+  if(b){ e.stopPropagation(); openKijun(BYA[b.getAttribute("data-kj")].g[+b.getAttribute("data-i")]); }
+  else if(e.target.id==="kjs" || e.target.id==="kjclose") closeKijun();
+},true);
+/* 開いている間は，後ろの問題のキー操作を止める */
+document.addEventListener("keydown",function(e){
+  if($("#kjs").classList.contains("hidden")) return;
+  e.stopImmediatePropagation();
+  if(e.key==="Escape") closeKijun();
+},true);
 function rolesHtml(c){
   return '<table class="roles sans">'+c.w.map(function(x){ return '<tr><td>'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join("")+'</table>';
 }

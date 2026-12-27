@@ -203,6 +203,9 @@ button.hd2:active{background:color-mix(in srgb,var(--accent) 9%,transparent)}
   font-size:12.5px;line-height:1.85;color:var(--sub)}
 
 @media (prefers-reduced-motion:reduce){ .panel{transition:none} }
+.text p.hit{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:6px;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent)}
+.ryui .text p.hit{background:color-mix(in srgb,var(--ryui) 18%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--ryui) 18%,transparent)}
+body.embed.athome #btnBack{visibility:hidden}
 </style>
 </head>
 <body>
@@ -657,6 +660,7 @@ function showChapter(ci){
   document.getElementById('cPart').textContent = ch.p;
   document.getElementById('cName').textContent = (ch.n + ' ' + ch.t).trim();
   hTitle.textContent = (ch.p === '総論' ? '総論 ' : ch.p === '各論' ? '各論 ' : '') + (ch.n + ' ' + ch.t).trim();
+  document.body.classList.remove('athome');
   btnBack.textContent = '← 章一覧';
   btnBack.href = '#';
   home.classList.add('hidden');
@@ -670,6 +674,7 @@ function showHome(){
   chapterView.classList.add('hidden');
   home.classList.remove('hidden');
   hTitle.textContent = '不動産鑑定評価基準';
+  document.body.classList.add('athome');
   btnBack.textContent = '← 戻る';
   btnBack.href = 'index.html';
   window.scrollTo(0, 0);
@@ -726,14 +731,45 @@ function bringIntoView(top){
 
 /* ============ 画面遷移（#c6 ＝章, #c6.1.2 ＝見出し） ============ */
 let lastRoute = null;
+/* 他のページから開くとき： kijun.html?embed=1&m=目印~目印#c5.0.1
+   目印を含む段落に色を付ける。留意事項は #r とし，目印の文から置き場所を探す。 */
+const QS = new URLSearchParams(location.search);
+if (QS.get('embed')) document.body.classList.add('embed', 'athome');
+const nx = s => String(s).replace(/[，、,．。.（(）)「」『』\s　・･]/g, '')
+  .replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const MARKS = (QS.get('m') || '').split('~').filter(Boolean);
+function findRyui(){
+  let hit = null;
+  const look = (list, ci) => (list || []).forEach(e => {
+    if (!hit && e.paras.some(t => nx(t).includes(MARKS[0]))) hit = {e:e, ci:ci};
+    look(e.kids, ci);
+  });
+  BOOK.forEach((ch, ci) => { look(ryuiByChapter.get(ci), ci); allNodes(ch).forEach(n => look(ryuiByNode.get(n), ci)); });
+  return hit;
+}
+function openMarked(node){
+  open(node, false);
+  const ps = [...panelOf(node).querySelectorAll('.text p')].filter(p => MARKS.some(m => nx(p.textContent).includes(m)));
+  ps.forEach(p => p.classList.add('hit'));
+  /* 開き終わってから，色を付けた段落が見える位置へ動かす */
+  setTimeout(() => {
+    const h = headOf(node).getBoundingClientRect(), p = ps.length ? ps[0].getBoundingClientRect() : h;
+    bringIntoView(p.top - h.top < window.innerHeight * .45 ? h.top : p.top);
+  }, 360);
+}
+let marked = false;                          /* 目印は最初に開いた場所にだけ使う */
 function route(){
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
   if (h === lastRoute) return;
   lastRoute = h;
+  if (h === 'r' && MARKS.length) {
+    const f = findRyui();
+    if (f) { marked = true; showChapter(f.ci); openMarked(entryEl.get(f.e)); return; }
+  }
   const m = /^c(\d+)(?:\.(.+))?$/.exec(h);
   if (m && BOOK[+m[1]]) {
     showChapter(+m[1]);
-    if (m[2]) { const n = byPath.get(m[2]); if (n) open(n); }
+    if (m[2]) { const n = byPath.get(m[2]); if (n) { if (MARKS.length && !marked) { marked = true; openMarked(n); } else open(n); } }
     return;
   }
   showHome();
