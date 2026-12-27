@@ -556,8 +556,8 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 <div id="kjs" class="hidden" role="dialog" aria-label="不動産鑑定評価基準">
   <div class="bx"><div class="tp sans"><span>不動産鑑定評価基準</span><button id="kjclose">閉じる</button></div></div>
 </div>
-<script src="teigi-data.js?v=5"></script>
-<script src="teigi-kijun.js?v=6"></script>
+<script src="teigi-data.js?v=6"></script>
+<script src="teigi-kijun.js?v=7"></script>
 <script src="teigi-konran.js"></script>
 <script>
 (function(){
@@ -582,7 +582,7 @@ var ALL = KJ.map(function(m){
     rec:m.o,                      /* 記録番号 */
     k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
     n:e.n||[], card:e.card||"", cq:e.q||m.q||"",
-    t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:m.z||"", g:m.g||[],
+    t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, pf:e.pf, pm:e.pm, nq:e.nq, sc:e.sc, add:e.add, z:m.z||"", g:m.g||[],
     kon:KON[e.k]||[],             /* 取り違えやすい用語 */
     part:m.p, ch:m.c, sec:m.s||""
   };
@@ -595,7 +595,7 @@ var ALL = KJ.map(function(m){
   TG.forEach(function(e){
     if(seen[e.k]) return;
     extra.push({ id:e.k, no:++max, rec:max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
-      n:e.n||[], card:e.card||"", cq:e.q||"", t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:"", g:[], kon:KON[e.k]||[],
+      n:e.n||[], card:e.card||"", cq:e.q||"", t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, pf:e.pf, pm:e.pm, nq:e.nq, sc:e.sc, add:e.add, z:"", g:[], kon:KON[e.k]||[],
       part:"その他", ch:"章の対応表にない用語", sec:"" });
   });
   ALL = ALL.concat(extra);
@@ -900,6 +900,7 @@ function defHtml(c, mask){
     var e=BYA[k]; return '<div class="pairb"><b>'+esc(k)+'</b><p class="ni">'+ln(br(e.d))+'</p></div>';
   }).join("");
   var body = br(c.d);
+  if(mask && c.pf && c.d.indexOf(c.pf)===0) body = esc(c.pm)+br(c.d.slice(c.pf.length));   /* 書き出しの用語を伏せる */
   if(mask && c.m) body = body.split(esc(c.k)).join("〔　？　〕");
   return '<p class="ni">'+ln(body)+'</p>';
 }
@@ -1145,7 +1146,7 @@ function renderSpecial(c){
   var done=qans[qpos]!==undefined, box=$("#q4-opts"), h="";
   if(c.pr){
     var e=BYA[st.t];
-    $("#q4-def").innerHTML=defHtml(e);
+    $("#q4-def").innerHTML=defHtml(e, true);
     $("#q4-ask").textContent="「"+c.pr.join("」と「")+"」のどちらの定義か。";
     h='<div class="seg sans">'+st.ks.map(function(k){
       var cl = done ? (k===st.t?"good":(k===st.a?"badc":"")) : "";

@@ -7,7 +7,8 @@ global.window = {};
 require(path.join(ROOT, "checkbook-data.js"));
 require(path.join(ROOT, "teigi-data.js"));
 const QS = global.window.CHECKBOOK_DATA;
-const TG = global.window.TEIGI_DATA;
+/* 照合には，書き出し（「原価法は，」など pf）を除いた本文を使う */
+const TG = (global.window.TEIGI_DATA).map(e => Object.assign({}, e, { d: e.pf ? e.d.slice(e.pf.length) : e.k === '標準的使用' ? e.d.replace(/^近隣/, '') : e.d }));
 const fs = require('fs');
 
 function norm(s) {

@@ -155,7 +155,7 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--panel
 
 <div class="fnav hidden" id="fnav"><div class="in" id="navin"></div></div>
 
-<script src="teigi-data.js?v=5"></script>
+<script src="teigi-data.js?v=6"></script>
 <script src="youten-map.js"></script>
 <script>
 var T=(window.TEIGI_DATA||[]).filter(function(e){ return !e.pr; });
@@ -354,7 +354,7 @@ function renderQuiz(){
       +'<div class="ask">定義を声に出して言う</div>';
     if(qshown) h+='<div class="ansbox"><div class="ad">'+esc(e.d)+'</div></div>';
   }else{
-    h+='<div class="qd">'+esc(e.d)+'</div><div class="ask">この定義の用語は？</div>';
+    h+='<div class="qd">'+esc(e.pf&&e.d.indexOf(e.pf)===0 ? e.pm+e.d.slice(e.pf.length) : e.d)+'</div><div class="ask">この定義の用語は？</div>';
     if(qshown) h+='<div class="ansbox"><div class="ak">'+esc(e.k)+'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src)+'</span></div></div>';
   }
   if(qshown){

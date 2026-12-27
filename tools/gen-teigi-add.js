@@ -92,11 +92,48 @@ add('投資採算価値', 'B', 'def', { d: cut(RL, 'この場合は、投資法�
 add('運営純収益', 'B', 'def', { d: cut(KL, '運営収益から運営費用を控除して得た額', '得た額'), q: 'Q197', card: 'k3-3', nt: '総論ではなく各論第3章の収益費用項目の表にある定義です。' });
 /* 積算価格・比準価格・収益価格・新規賃料・純賃料は，既存項目（原価法・取引事例比較法・収益還元法・
    正常賃料と限定賃料・実質賃料）と本文が同じなので置かない。 */
-const T = {};
+const T = {}, cm0 = s => s.replace(/、/g, '，');
+const FIX_LIST = ['鑑定評価の手順', '各試算価格又は試算賃料の再吟味', '各試算価格又は試算賃料が有する説得力に係る判断', '鑑定評価報告書の必須記載事項'];
 const old = window.TEIGI_DATA.filter(e => !e.add);
 old.forEach(e => { T[e.k] = e; });
 /* 純賃料の項目を統合したので，構成要素まで含む一文全体を載せる */
 T['実質賃料'].d = cut(KL, '賃料の種類の如何を問わず');
+
+/* ---- 書き出し ----
+   原文が「原価法は，」「正常価格とは，」のように用語から始まる定義には，その書き出しを付ける（pf）。
+   原文に無いもの（「…この方法を〜という」など）には付けない。四択では pm を出して用語を伏せる。 */
+{
+  const zs = c => /[，、,．。.（(）)「」『』\s　・･]/.test(c) ? '' : c.replace(/[Ａ-Ｚａ-ｚ０-９]/, x => String.fromCharCode(x.charCodeAt(0) - 0xFEE0));
+  const flat = p => { let t = ''; const m = []; [...p].forEach((c, i) => { const x = zs(c); if (x) { t += x; m.push(i); } }); return { p, t, m }; };
+  const LS = { '基準': KL.filter(x => x[0] !== '#').map(flat), '留意事項': RL.filter(x => x[0] !== '#').map(flat) };
+  const n0 = s => [...s].map(zs).join('');
+  /* 原文の文末に合わせる（「〜は，…をいう」では文にならないもの） */
+  const END = ['割引率', '還元利回り', '観察減価法', '耐用年数に基づく方法', '鑑定評価報告書'];
+  T['標準的使用'].d = T['標準的使用'].d.replace(/^地域の特性は/, '近隣地域の特性は');
+  old.forEach(e => {
+    if (FIX_LIST.indexOf(e.k) >= 0) return;
+    if (e.pf && cm0(e.d).indexOf(e.pf) === 0) e.d = e.d.slice(e.pf.length);
+    delete e.pf; delete e.pm; delete e.m;
+    const d = n0(e.d); let pf = '';
+    for (const L of [d.length, 40, 30, 22, 16, 12]) {
+      if (L > d.length || pf) continue;
+      for (const x of LS[e.src]) {
+        for (let i = x.t.indexOf(d.slice(0, L)); i >= 0 && !pf; i = x.t.indexOf(d.slice(0, L), i + 1)) {
+          const b = x.p.slice(0, x.m[i]);
+          if (e.k === '価格形成要因') { const j = b.lastIndexOf('不動産の価格を形成する要因（以下'); if (j >= 0 && /とは、$/.test(b)) pf = b.slice(j); continue; }
+          for (const h of ['この章において「' + e.k + '」とは、', e.k + 'の目的は、', e.k + 'とは、', e.k + 'は、'])
+            if (!pf && b.endsWith(h)) pf = h;
+        }
+        if (pf) break;
+      }
+    }
+    if (!pf) return;
+    e.pf = cm0(pf);
+    e.pm = e.k === '価格形成要因' ? '〔　？　〕とは，' : e.pf.replace(e.k, '〔　？　〕');
+    if (END.indexOf(e.k) >= 0) e.d = e.d.replace(/をいう。$/, 'である。');
+    e.d = pf + e.d;
+  });
+}
 [['更地', '建付地', '2-3', 'Q16'], ['限定価格', '特定価格', '5-5', 'Q61'], ['還元利回り', '割引率', '7-4', 'Q108'], ['実質賃料', '支払賃料', '7-5', 'Q113']].forEach(([a, b, card, q]) =>
   add('対比：' + a + '／' + b, 'B', 'def', { d: a + '：' + T[a].d + '\n' + b + '：' + T[b].d, pr: [a, b], card, q }));
 
