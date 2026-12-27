@@ -380,7 +380,7 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
         Apps Script のウェブアプリURLと合言葉を入れると、解答するたびに口述・四択の記録が自動で同期されます。<br>
         iPhone と iPad など、使う端末すべてで同じ内容を入力してください。<br>
         <b>他のチェックブックとは別のスプレッドシート</b>（同じ Code.gs を貼ったもの）を使ってください。<br>
-        シートの Q1・Q2 は1語目の口述・四択、Q3・Q4 は2語目の口述・四択…の順です。
+        シートは1語につき2行（奇数行が口述、偶数行が四択）です。行の順番は出題順とは別の記録番号です。
       </div>
       <input id="sy-url" class="tin sans" placeholder="ウェブアプリのURL（末尾が /exec）" autocapitalize="off" autocorrect="off" spellcheck="false">
       <input id="sy-key" class="tin sans" placeholder="合言葉（スクリプトの SECRET と同じ文字列）" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -505,7 +505,7 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 </div>
 
 <script src="teigi-data.js"></script>
-<script src="teigi-kijun.js"></script>
+<script src="teigi-kijun.js?v=2"></script>
 <script src="teigi-konran.js"></script>
 <script>
 (function(){
@@ -513,7 +513,8 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 
 /* ===== データの組み立て =====
    定義の原文は teigi-data.js（基準・留意事項と機械照合済み）。
-   章・節は teigi-kijun.js。並び順は基準の条文順（o）。
+   章・節は teigi-kijun.js。並び順は基準の本文に定義が出てくる順（x）。
+   o は記録番号（同期・共有リンク用）で，出題順を変えても変わらない。
    取り違えやすい用語は teigi-konran.js（四択のひっかけ選択肢に使う）。 */
 var TG  = window.TEIGI_DATA  || [];
 var KJ  = window.TEIGI_KIJUN || [];
@@ -525,7 +526,8 @@ var ALL = KJ.map(function(m){
   if(!e) return null;
   return {
     id:e.k,                      /* 記録のキー（用語そのもの） */
-    no:m.o,                       /* 条文順の通し番号 */
+    no:m.x||m.o,                  /* 本文に出てくる順の通し番号 */
+    rec:m.o,                      /* 記録番号 */
     k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
     n:e.n||[], card:e.card||"", cq:e.q||m.q||"",
     kon:KON[e.k]||[],             /* 取り違えやすい用語 */
@@ -539,12 +541,13 @@ var ALL = KJ.map(function(m){
   var extra=[], max=ALL.length;
   TG.forEach(function(e){
     if(seen[e.k]) return;
-    extra.push({ id:e.k, no:++max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
+    extra.push({ id:e.k, no:++max, rec:max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
       n:e.n||[], card:e.card||"", cq:e.q||"", kon:KON[e.k]||[],
       part:"その他", ch:"章の対応表にない用語", sec:"" });
   });
   ALL = ALL.concat(extra);
 })();
+var REC = ALL.slice().sort(function(a,b){ return a.rec-b.rec; });   /* 記録の並び（同期・共有リンク用） */
 var BYA = {}; ALL.forEach(function(c){ BYA[c.k]=c; });   /* 用語 → 一覧の項目 */
 
 var LS = "kanteiTeigiCheck.v1";
@@ -1092,11 +1095,11 @@ function weakOrder(pool, m){
 }
 
 /* ---------- 端末間の引き継ぎ ----------
-   1語 = 2バイト（通算回数 / 直近5回の正誤）。並び順は条文順で固定なので用語名は持たない。
+   1語 = 2バイト（通算回数 / 直近5回の正誤）。並び順は記録番号（REC）で固定なので用語名は持たない。
    形式2 ＝ 口述ぶん "." 四択ぶん（形式1は口述のみ。古いリンクも読める）。 */
 function encRec(h,n){
   var b=[], lastNonZero=-1;
-  ALL.forEach(function(c,i){
+  REC.forEach(function(c,i){
     var hh=h[c.id]||[], bits=0;
     for(var k=0;k<hh.length;k++) if(hh[k]) bits|=1<<k;
     var b0=Math.min(255, typeof n[c.id]==="number" ? n[c.id] : hh.length);
@@ -1113,12 +1116,12 @@ function decRec(payload){
   while(s.length%4) s+="=";
   var bin=atob(s), out={}, count=0;
   for(var i=0;i+1<bin.length;i+=2){
-    var idx=i/2; if(idx>=ALL.length) break;
+    var idx=i/2; if(idx>=REC.length) break;
     var b0=bin.charCodeAt(i), b1=bin.charCodeAt(i+1);
     var len=(b1>>5)&7, bits=b1&31;
     if(!b0 && !len) continue;
     var h=[]; for(var k=0;k<len;k++) h.push((bits>>k)&1);
-    out[ALL[idx].id]={h:h, n:b0||len};
+    out[REC[idx].id]={h:h, n:b0||len};
     count++;
   }
   return {rec:out, count:count};
@@ -1218,7 +1221,7 @@ function encodeSync(){
     for(var k=0;k<h.length;k++) if(h[k]) bits|=1<<k;
     b.push(Math.min(255,n), (h.length<<5)|(bits&31));
   }
-  ALL.forEach(function(c){
+  REC.forEach(function(c){
     put(histOf(c.id), attemptsOf(c.id));
     put(histOf(c.id,"q"), attemptsOf(c.id,"q"));
   });
@@ -1231,7 +1234,7 @@ function decodeSync(payload){
   while(s.length%4) s+="=";
   var bin=atob(s), out={rec:{}, rec4:{}, count:0, count4:0};
   for(var i=0;i+1<bin.length;i+=2){
-    var slot=i/2, c=ALL[slot>>1]; if(!c) break;
+    var slot=i/2, c=REC[slot>>1]; if(!c) break;
     var n=bin.charCodeAt(i), v=bin.charCodeAt(i+1), len=(v>>5)&7, h=[];
     if(!n && !len) continue;
     for(var k=0;k<len;k++) h.push((v>>k)&1);
@@ -1249,7 +1252,7 @@ function syncNow(silent, cb){
   if(!silent) syncMsg("同期中…");
   /* 位置はこの端末で進んだときだけ送る（最後に動かした端末の位置が残る） */
   var epoch=syncEpoch, sentLast=state.last;
-  var sendPos = posDirty ? ALL.findIndex(function(c){return c.id===sentLast}) : -1;
+  var sendPos = posDirty ? REC.findIndex(function(c){return c.id===sentLast}) : -1;
   var url=state.sync.url
     +"?a=sync&k="+encodeURIComponent(state.sync.key)
     +"&d="+encodeURIComponent(encodeSync())
@@ -1275,7 +1278,7 @@ function syncNow(silent, cb){
         /* 続きから用の位置：通信中にこの端末で進んでいなければ合わせる */
         if(res.reset) posDirty=false;
         if(!posDirty){
-          if(typeof res.p==="number" && ALL[res.p]) state.last=ALL[res.p].id;
+          if(typeof res.p==="number" && REC[res.p]) state.last=REC[res.p].id;
           else if(res.p===null && res.reset) state.last=null;
         }
         state.syncAt=Date.now();

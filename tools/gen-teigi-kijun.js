@@ -263,16 +263,107 @@ rows.sort((a, b) => {
 if (problems.length) { console.error('MAPPED NOWHERE:', problems); process.exit(1); }
 if (rows.length !== TG.length) { console.error('count mismatch', rows.length, TG.length); process.exit(1); }
 
+/* ---------- 記録番号（o） ----------
+   端末間の同期・共有リンクは o の順に記録を並べて送る。一度決めた番号は変えない。
+   既存の teigi-kijun.js の番号を引き継ぎ，新しい用語は末尾の番号にする。 */
+const OUT = path.join(ROOT, 'teigi-kijun.js');
+rows.forEach((r, i) => { r.o = i + 1; });
+if (fs.existsSync(OUT)) {
+  require(OUT);
+  const old = {}; let max = 0;
+  global.window.TEIGI_KIJUN.forEach(m => { old[m.k] = m.o; max = Math.max(max, m.o); });
+  rows.forEach(r => { r.o = old[r.k] || ++max; });
+}
+
+/* ---------- 章・節の手直し（定義の原文が実際に置かれている場所に合わせる） ---------- */
+const FIX = {
+  '借家権':       ['各論', '各論第1章-11 建物', 'Ⅲ．借家権'],                 /* 各論第1章第3節Ⅲ */
+  '実際実質賃料':  ['総論', C76, 'Ⅱ．賃貸事例比較法'],                       /* 総論第7章第2節Ⅱ2．（１） */
+  '法令等':       ['総論', C5, 'Ⅲ．価格又は賃料の種類／1．価格の種類'],      /* 特定価格についての留意事項 */
+  '見込地':       ['総論', C2, 'Ⅱ．種別／2．土地の種別'],
+  '移行地':       ['総論', C2, 'Ⅱ．種別／2．土地の種別'],
+  '土地残余法':    ['総論', C74, 'Ⅱ．適用方法／直接還元法の適用'],              /* 留意Ⅴ1．（４）① */
+  '建物残余法':    ['総論', C74, 'Ⅱ．適用方法／直接還元法の適用'],
+};
+rows.forEach(r => {
+  if (FIX[r.k]) { r.p = FIX[r.k][0]; r.c = FIX[r.k][1]; r.s = FIX[r.k][2]; }
+  if (r.c === C4) r.s = '';   /* 諸原則は基準のⅠ〜ⅩⅠの順に続けて並べる */
+});
+
+/* ---------- 出題順（x） ----------
+   基準の全文（kijun-text.js）の中で，定義の原文が出てくる位置の順。
+   留意事項にだけ定義がある用語は，対応する基準の箇所（AFTER の用語）の直後に置く。 */
+require(path.join(ROOT, 'kijun-text.js'));
+const nx = s => String(s).replace(/[，、,．。.（(）)「」『』\s　・･]/g, '')
+  .replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+let full = '';
+(function walk(a) {
+  a.forEach(x => {
+    if (typeof x === 'string') full += nx(x);
+    else { full += nx(x.t || ''); walk(x.c || []); }
+  });
+})(global.window.KIJUN_TEXT);
+const AFTER = {
+  '鑑定評価の条件': '対象不動産の確定',                                        /* 留意Ⅲ1．（１） */
+  '鑑定評価書の利用者の利益を害するおそれがある場合': '未竣工建物等鑑定評価',   /* 留意Ⅲ1．（２）① */
+  '実現性': '鑑定評価書の利用者の利益を害するおそれがある場合',                /* 留意Ⅲ1．（２）②イ */
+  '合法性': '実現性',                                                         /* 留意Ⅲ1．（２）②ウ */
+  '通常の資金調達能力': '現実の社会経済情勢の下で合理的と考えられる条件を満たす市場', /* 留意Ⅲ3．（１）① */
+  '相当の期間': '通常の資金調達能力',                                          /* 留意Ⅲ3．（１）② */
+  '法令等': '特定価格',                                                       /* 留意Ⅲ3．（２）① */
+  '資金調達費用': '置換原価',                                                  /* 留意Ⅴ1．（２）①イ */
+  '土地残余法': '割引率',                                                     /* 留意Ⅴ1．（４）①イ */
+  '建物残余法': '土地残余法',                                                  /* 留意Ⅴ1．（４）①イ */
+};
+/* 基準の本文に用語が出てくる箇所（見出し・初出）を位置にするもの */
+const AT = { '関与不動産鑑定士': '関与不動産鑑定士及び', '関与不動産鑑定業者': '関与不動産鑑定業者に係る', '開発法': 'この手法を開発法という' };
+const SRC = {}; TG.forEach(t => { SRC[t.k] = t; });
+const posOf = {}, lost = [];
+rows.forEach(r => {
+  if (AFTER[r.k]) return;
+  const d = nx(SRC[r.k].d);
+  let i = -1;
+  if (AT[r.k]) i = full.indexOf(nx(AT[r.k]));
+  else if (SRC[r.k].src === '基準' || !SRC[r.k].src) {
+    /* 全文 → 先頭40・30・22・16・12字の順に探す。「用語とは，」に続く箇所を優先する */
+    for (const L of [d.length, 40, 30, 22, 16, 12]) {
+      if (L > d.length) continue;
+      const h = d.slice(0, L), j = full.indexOf(nx(r.k) + 'とは' + h);
+      i = j >= 0 ? j : full.indexOf(h);
+      if (i >= 0) break;
+    }
+  }
+  if (i < 0) lost.push(r.k); else posOf[r.k] = i;
+});
+if (lost.length) { console.error('基準の本文に見つからない用語（AFTER か AT に追加する）:', lost); process.exit(1); }
+const ordered = rows.filter(r => !AFTER[r.k]).sort((a, b) => posOf[a.k] - posOf[b.k]);
+Object.keys(AFTER).forEach(k => {
+  const r = rows.find(x => x.k === k), i = ordered.findIndex(x => x.k === AFTER[k]);
+  if (!r || i < 0) { console.error('AFTER の対応が見つからない:', k); process.exit(1); }
+  ordered.splice(i + 1, 0, r);
+});
+rows.splice(0, rows.length, ...ordered);
+/* 章・節が飛び飛びになっていないか（なっていれば FIX の見直しが必要） */
+['c', 's'].forEach(f => {
+  const seen = {}; let prev = null;
+  rows.forEach(r => {
+    const key = f === 'c' ? r.c : r.c + '｜' + r.s;
+    if (key !== prev && seen[key]) { console.error('飛び地:', key, r.k); process.exit(1); }
+    seen[key] = 1; prev = key;
+  });
+});
+
 const body = rows.map((r, i) =>
   '{"k":' + JSON.stringify(r.k) + ',"p":' + JSON.stringify(r.p) + ',"c":' + JSON.stringify(r.c) +
-  ',"s":' + JSON.stringify(r.s) + ',"q":' + JSON.stringify(r.q) + ',"o":' + (i + 1) + '}'
+  ',"s":' + JSON.stringify(r.s) + ',"q":' + JSON.stringify(r.q) + ',"o":' + r.o + ',"x":' + (i + 1) + '}'
 ).join(',\n');
 
 const header =
 `/* 自動生成ファイル — teigi-data.js の各用語が「不動産鑑定評価基準」のどの章・節に置かれているかの対応表。
    章・節の名前は checkbook-data.js（暗記チェックブック）と同じ表記にそろえてある。
    q ＝ 定義の原文が載っている暗記チェックブックの設問。空欄は，チェックブックに原文が無く
-   基準の条文位置から割り当てたもの。o ＝ 基準の並び順。手で編集しない。生成元: tools/gen-teigi-kijun.js */
+   基準の条文位置から割り当てたもの。x ＝ 基準の本文に定義が出てくる順（出題順）。
+   o ＝ 記録番号（端末間の同期・共有リンクで使う。変えると記録がずれる）。手で編集しない。生成元: tools/gen-teigi-kijun.js */
 window.TEIGI_KIJUN = [
 `;
 fs.writeFileSync(path.join(ROOT, 'teigi-kijun.js'), header + body + '\n];\n');
