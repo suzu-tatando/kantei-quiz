@@ -556,8 +556,8 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
 <div id="kjs" class="hidden" role="dialog" aria-label="不動産鑑定評価基準">
   <div class="bx"><div class="tp sans"><span>不動産鑑定評価基準</span><button id="kjclose">閉じる</button></div></div>
 </div>
-<script src="teigi-data.js?v=4"></script>
-<script src="teigi-kijun.js?v=5"></script>
+<script src="teigi-data.js?v=5"></script>
+<script src="teigi-kijun.js?v=6"></script>
 <script src="teigi-konran.js"></script>
 <script>
 (function(){
@@ -591,7 +591,7 @@ var ALL = KJ.map(function(m){
 /* 章・節が未登録の用語も落とさない（データ更新時の保険） */
 (function(){
   var seen={}; ALL.forEach(function(x){ seen[x.k]=1; });
-  var extra=[], max=ALL.length;
+  var extra=[], max=ALL.reduce(function(a,x){ return Math.max(a,x.rec); },0);
   TG.forEach(function(e){
     if(seen[e.k]) return;
     extra.push({ id:e.k, no:++max, rec:max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
@@ -600,7 +600,12 @@ var ALL = KJ.map(function(m){
   });
   ALL = ALL.concat(extra);
 })();
-var REC = ALL.slice().sort(function(a,b){ return a.rec-b.rec; });   /* 記録の並び（同期・共有リンク用） */
+/* 記録の並び（同期・共有リンク用）。REC[記録番号-1]。削除した用語の番号は空き（hole）のまま残し，後ろを詰めない */
+var REC = [];
+ALL.forEach(function(c){ REC[c.rec-1]=c; });
+for(var ri=0;ri<REC.length;ri++) if(!REC[ri]) REC[ri]={ id:"#空き"+(ri+1), hole:true };
+/* 統合した用語 → 残した用語（前回の位置や古いリンクを引き継ぐ） */
+var MERGED={"積算価格":"原価法","比準価格":"取引事例比較法","収益価格":"収益還元法","純賃料":"実質賃料","新規賃料":"正常賃料"};
 var BYA = {}; ALL.forEach(function(c){ BYA[c.k]=c; });   /* 用語 → 一覧の項目 */
 
 var LS = "kanteiTeigiCheck.v1";
@@ -624,6 +629,8 @@ var roundLog={}, roundLabel="", roundBase=null;
 
 /* 出題範囲（重要度フィルタ） */
 function inScope(x){ return (state.lvf==="all" || x.lv===state.lvf) && (!state.tf || state.tf==="all" || x.t===state.tf); }
+if(MERGED[state.last]) state.last=MERGED[state.last];
+if(MERGED[state.last4]) state.last4=MERGED[state.last4];
 function DATA(){ return ALL.filter(inScope); }
 
 /* ---------- 履歴 ----------
@@ -1339,6 +1346,7 @@ function decRec(payload){
   var bin=atob(s), out={}, count=0;
   for(var i=0;i+1<bin.length;i+=2){
     var idx=i/2; if(idx>=REC.length) break;
+    if(REC[idx].hole) continue;
     var b0=bin.charCodeAt(i), b1=bin.charCodeAt(i+1);
     var len=(b1>>5)&7, bits=b1&31;
     if(!b0 && !len) continue;
@@ -1457,6 +1465,7 @@ function decodeSync(payload){
   var bin=atob(s), out={rec:{}, rec4:{}, count:0, count4:0};
   for(var i=0;i+1<bin.length;i+=2){
     var slot=i/2, c=REC[slot>>1]; if(!c) break;
+    if(c.hole) continue;
     var n=bin.charCodeAt(i), v=bin.charCodeAt(i+1), len=(v>>5)&7, h=[];
     if(!n && !len) continue;
     for(var k=0;k<len;k++) h.push((v>>k)&1);
@@ -1500,7 +1509,7 @@ function syncNow(silent, cb){
         /* 続きから用の位置：通信中にこの端末で進んでいなければ合わせる */
         if(res.reset) posDirty=false;
         if(!posDirty){
-          if(typeof res.p==="number" && REC[res.p]) state.last=REC[res.p].id;
+          if(typeof res.p==="number" && REC[res.p] && !REC[res.p].hole) state.last=REC[res.p].id;
           else if(res.p===null && res.reset) state.last=null;
         }
         state.syncAt=Date.now();
@@ -1620,7 +1629,7 @@ function checkHash(){
   /* #t=正常価格 … 用語を直接開く */
   var mt=/^#t=(.+)$/.exec(location.hash||"");
   if(mt){
-    var k=decodeURIComponent(mt[1]);
+    var k=decodeURIComponent(mt[1]); k=BYA[k]?k:(MERGED[k]||k);
     try{ history.replaceState(null,"",location.pathname); }catch(e){}
     var i=ALL.findIndex(function(c){ return c.k===k; });
     if(i<0){ alert("その用語（"+k+"）は見つかりませんでした。"); return; }
