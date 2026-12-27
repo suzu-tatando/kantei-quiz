@@ -60,7 +60,7 @@ function buildDict(){
     if(/[。、，．]/.test(w)) return;
     if(dictMap[w]===undefined || lv==="A") dictMap[w]=lv||"B";
   };
-  (global.TEIGI_DATA||[]).forEach(function(t){ if(t&&t.k) add(t.k, t.lv); });
+  (global.TEIGI_DATA||[]).forEach(function(t){ if(t&&t.k&&!t.li) add(t.k, t.lv); });
   EXTRA.forEach(function(w){ add(w,"A"); });
   dictList=Object.keys(dictMap);
   dictList.forEach(function(w){ if(w.length>maxDictLen) maxDictLen=w.length; });

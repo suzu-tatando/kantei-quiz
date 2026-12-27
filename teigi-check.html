@@ -344,7 +344,7 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
   <section id="view-home">
     <div class="hero">
       <h2>不動産鑑定評価基準</h2>
-      <div class="muted sans">定義チェックブック（基準・留意事項の定義 113語）</div>
+      <div class="muted sans">定義チェックブック（基準・留意事項の定義と列挙事項 117項目）</div>
       <div class="stats sans">
         <div class="stat"><b id="s-total">0</b><span>出題数</span></div>
         <div class="stat"><b id="s-done">0</b><span>出題済</span></div>
@@ -504,8 +504,8 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
   </div>
 </div>
 
-<script src="teigi-data.js"></script>
-<script src="teigi-kijun.js?v=2"></script>
+<script src="teigi-data.js?v=3"></script>
+<script src="teigi-kijun.js?v=3"></script>
 <script src="teigi-konran.js"></script>
 <script>
 (function(){
@@ -615,6 +615,7 @@ function dotsHtml(id,max,m){
 }
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]}); }
+function br(s){ return esc(s).replace(/\n/g,"<br>"); }   /* 列挙事項は1項目ずつ改行 */
 function badge(x){ return "定"+x.no; }
 function lvTag(lv){ return lv==="A"?"必":(lv==="C"?"参":"重"); }
 function srcCls(s){ return s==="留意事項"?"r":""; }
@@ -769,7 +770,7 @@ function startDeck(arr,label){
 /* 定義の原文。基準は実線、留意事項は点線の下線でくるむ（下線ボタンで消せる） */
 function defHtml(c){
   var cls = c.src==="留意事項" ? "d" : (c.src==="基準" ? "s" : "");
-  var body = esc(c.d);
+  var body = br(c.d);
   return '<p class="ni">'+(cls?'<u class="'+cls+'">'+body+'</u>':body)+'</p>';
 }
 function renderCard(){
@@ -809,7 +810,7 @@ function renderRel(c){
       b.classList.add("on");
       rb.classList.remove("hidden");
       rb.innerHTML='<span class="rk">'+esc(e.k)+'</span>　'
-        +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src||"基準")+'</span><br>'+esc(e.d);
+        +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src||"基準")+'</span><br>'+br(e.d);
     };
   });
 }
@@ -951,7 +952,7 @@ function paintAnswer(){
     html+='<div class="hd2">選んだ語の定義（どこが違うか）</div>'
       +'<div class="mine"><span class="nm">'+esc(mine.k)+'</span>'
       +'<span class="srcchip '+srcCls(mine.src)+'">'+esc(mine.src)+'</span><br>'
-      +esc(mine.d)+'</div>';
+      +br(mine.d)+'</div>';
   }
   var kon=(c.kon||[]).filter(function(k){ return BYA[k]; });
   if(kon.length){
@@ -973,7 +974,7 @@ function paintAnswer(){
       b.classList.add("on");
       rb.classList.remove("hidden");
       rb.innerHTML='<span class="rk">'+esc(e.k)+'</span>　'
-        +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src)+'</span><br>'+esc(e.d);
+        +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src)+'</span><br>'+br(e.d);
     };
   });
   $("#q4mid").textContent = qpos<qdeck.length-1 ? "次の問題 ›" : "結果を見る ›";
