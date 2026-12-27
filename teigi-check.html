@@ -326,6 +326,35 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
   border:1px solid var(--line);background:var(--bg);font-size:13px}
 #sy-msg.err{color:var(--ng)}
 #sy-msg.ok{color:var(--ok)}
+.tg{display:inline-block;font-size:10px;line-height:1.5;padding:0 5px;margin-left:5px;border-radius:4px;border:1px solid var(--line);color:var(--sub);vertical-align:middle;font-weight:400}
+.tg.wt{border-color:var(--accent);color:var(--accent)}
+.tg.list{border-color:var(--ok);color:var(--ok)}
+.range{font-size:12px;color:var(--sub);margin:8px 0 0;line-height:1.7}
+.srcline{font-size:11.5px;color:var(--sub);margin-top:14px;padding-top:10px;border-top:1px solid var(--line);line-height:1.8}
+.note{font-size:12px;line-height:1.8;color:var(--sub);margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.cnt{font-size:13px;font-weight:700;margin-bottom:8px}
+.pairb{padding:0 0 12px}.pairb+.pairb{border-top:1px dashed var(--line);padding-top:12px}
+.pairb b{display:block;font-size:14px;margin-bottom:4px}
+.roles{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;line-height:1.6}
+.roles td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+.roles td:last-child{white-space:nowrap;font-weight:700;text-align:right;padding-left:10px}
+.crit{margin-top:10px;font-size:12px;line-height:1.8;color:var(--sub)}
+.crit summary{cursor:pointer;color:var(--accent);font-weight:600}
+.crit p{margin:6px 0}
+.sp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.7}
+.sp .h{font-size:12px;color:var(--sub);margin-bottom:8px}
+.seg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:56px;min-height:42px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--ink)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.seg button[disabled]{opacity:1}
+.seg button.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button.badc{background:var(--ng);border-color:var(--ng);color:#fff}
+.ord{display:block;width:100%;text-align:left;min-height:44px;padding:10px 12px;margin-top:7px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13.5px;line-height:1.6;color:var(--ink)}
+.ord .o{display:inline-block;min-width:1.9em;font-weight:700;color:var(--accent)}
+.ord.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.res{margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.7}
+.res li{padding:5px 0;border-bottom:1px solid var(--line)}
+.res .g{color:var(--ok);font-weight:700}.res .b{color:var(--ng);font-weight:700}
 </style>
 </head>
 <body>
@@ -344,7 +373,7 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
   <section id="view-home">
     <div class="hero">
       <h2>不動産鑑定評価基準</h2>
-      <div class="muted sans">定義チェックブック（基準・留意事項の定義と列挙事項 117項目）</div>
+      <div class="muted sans">定義チェックブック（基準・留意事項の定義・重みづけ・列挙事項 <span id="s-all"></span>項目）</div>
       <div class="stats sans">
         <div class="stat"><b id="s-total">0</b><span>出題数</span></div>
         <div class="stat"><b id="s-done">0</b><span>出題済</span></div>
@@ -352,13 +381,23 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
         <div class="stat"><b id="s-rate" style="color:var(--ok)">0%</b><span>直近正答率</span></div>
       </div>
       <div class="lvbar sans" id="lvbar"></div>
+      <div class="lvbar sans" id="tfbar" style="margin-top:8px"></div>
+      <details class="crit sans">
+        <summary>重要度（必須／重要／参考）の判定基準</summary>
+        <p><b>配点（1〜3）×出題頻度（1〜3）＋誤った場合の印象（0〜2）</b>で点数を付け、<b>8点以上の定義</b>を「必須」にしています。これに各類型の重みづけと、答案の骨格になる列挙事項を加えたものが必須です。残りは「重要」、補助的な用語は「参考」です。</p>
+        <p>・<b>配点</b>：3＝大問の柱になる／2＝小問で問われる／1＝補助的<br>
+        ・<b>出題頻度</b>：論文チェックブック110問のうち、その用語を使う問題の数から自動計算（3＝問題文に3問以上、または解答例を含めて20問以上／2＝同2問以上、または8問以上／1＝それ未満）<br>
+        ・<b>印象</b>：2＝誤ると基礎の理解を疑われる／1＝減点にとどまる／0＝影響が小さい</p>
+        <p>出題頻度は収録問題での数で、本試験の統計ではありません。配点と印象はアプリ側で付けた暫定の評価です。各項目の点数は、原文を表示すると下に出ます。</p>
+      </details>
       <div class="rowbtns">
         <button class="pbtn" id="go-weak">苦手順で演習<small>間違いが多い順・未出題を優先</small></button>
         <button class="pbtn sec" id="go-all">続きから<small>基準の条文順に</small></button>
         <button class="pbtn sec" id="go-shuffle">ランダム<small>範囲内をシャッフル</small></button>
       </div>
       <div class="rowbtns">
-        <button class="pbtn" id="go-q4">四択で確認<small>定義から用語を選ぶ</small></button>
+        <button class="pbtn" id="go-q4">問題形式で確認<small>四択・3択・個数＋順序</small></button>
+        <button class="pbtn sec" id="go-pair">対比カード<small>混同ペア4組</small></button>
         <button class="pbtn sec" id="go-q4k">混同注意の語だけ<small>取り違えやすい語に絞る</small></button>
       </div>
       <div class="muted sans" id="q4stat" style="margin-top:8px;font-size:12px"></div>
@@ -435,7 +474,8 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
       <div class="qbox">
         <div class="meta"><span id="st-meta"></span><span class="dots" id="st-dots"></span></div>
         <p class="qq" id="st-q"></p>
-        <p class="ask">の定義を述べる。</p>
+        <p class="ask" id="st-ask"></p>
+        <p class="range sans" id="st-range"></p>
       </div>
       <button class="tap" id="st-tap">声に出して言ってから、タップして原文を確認</button>
       <div id="st-a" class="abox hidden"></div>
@@ -458,7 +498,7 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
       <div class="qbox">
         <div class="meta"><span id="q4-meta"></span><span class="dots" id="q4-dots"></span></div>
         <div class="q4def" id="q4-def"></div>
-        <p class="ask">この定義にあてはまる用語はどれか。</p>
+        <p class="ask" id="q4-ask"></p>
       </div>
       <div class="legend">
         <span><i></i>基準</span>
@@ -504,8 +544,8 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
   </div>
 </div>
 
-<script src="teigi-data.js?v=3"></script>
-<script src="teigi-kijun.js?v=3"></script>
+<script src="teigi-data.js?v=4"></script>
+<script src="teigi-kijun.js?v=4"></script>
 <script src="teigi-konran.js"></script>
 <script>
 (function(){
@@ -530,6 +570,7 @@ var ALL = KJ.map(function(m){
     rec:m.o,                      /* 記録番号 */
     k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
     n:e.n||[], card:e.card||"", cq:e.q||m.q||"",
+    t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:m.z||"",
     kon:KON[e.k]||[],             /* 取り違えやすい用語 */
     part:m.p, ch:m.c, sec:m.s||""
   };
@@ -542,7 +583,7 @@ var ALL = KJ.map(function(m){
   TG.forEach(function(e){
     if(seen[e.k]) return;
     extra.push({ id:e.k, no:++max, rec:max, k:e.k, d:e.d, src:e.src||"基準", lv:e.lv||"B",
-      n:e.n||[], card:e.card||"", cq:e.q||"", kon:KON[e.k]||[],
+      n:e.n||[], card:e.card||"", cq:e.q||"", t:e.t||"def", l:e.l, w:e.w, pr:e.pr, nt:e.nt||"", cn:e.cn||"", m:e.m, nq:e.nq, sc:e.sc, add:e.add, z:"", kon:KON[e.k]||[],
       part:"その他", ch:"章の対応表にない用語", sec:"" });
   });
   ALL = ALL.concat(extra);
@@ -554,7 +595,7 @@ var LS = "kanteiTeigiCheck.v1";
 var KEEP = 5;      /* 保存する履歴の数 */
 var USE  = 3;      /* 苦手判定に使う直近の回数 */
 
-var state = { hist:{}, n:{}, hist4:{}, n4:{}, last:null, last4:null, lines:true, lvf:"all", sync:null, syncAt:0, gen:null, ver:2 };
+var state = { hist:{}, n:{}, hist4:{}, n4:{}, last:null, last4:null, lines:true, lvf:"all", tf:"all", sync:null, syncAt:0, gen:null, ver:2 };
 try{
   var raw=localStorage.getItem(LS);
   if(raw) state = Object.assign(state, JSON.parse(raw));
@@ -570,7 +611,7 @@ var deck=[], pos=0, listCtx=null, current="home", posDirty=false;
 var roundLog={}, roundLabel="", roundBase=null;
 
 /* 出題範囲（重要度フィルタ） */
-function inScope(x){ return state.lvf==="all" || x.lv===state.lvf; }
+function inScope(x){ return (state.lvf==="all" || x.lv===state.lvf) && (!state.tf || state.tf==="all" || x.t===state.tf); }
 function DATA(){ return ALL.filter(inScope); }
 
 /* ---------- 履歴 ----------
@@ -618,6 +659,30 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(m){retur
 function br(s){ return esc(s).replace(/\n/g,"<br>"); }   /* 列挙事項は1項目ずつ改行 */
 function badge(x){ return "定"+x.no; }
 function lvTag(lv){ return lv==="A"?"必":(lv==="C"?"参":"重"); }
+var LVN={A:"必須",B:"重要",C:"参考"}, TN={def:"定義",wt:"重みづけ",list:"列挙事項"};
+function tagHtml(c){ return '<span class="tg '+c.t+'">'+TN[c.t]+(c.pr?"・対比":"")+'</span>'; }
+/* 出題範囲：章・重要度・区分 */
+function rangeText(c){
+  var m=/^(各論)?第(\d+)章/.exec(c.ch);
+  return "出題範囲："+(m? c.part+"第"+m[2]+"章" : c.part)+"・"+LVN[c.lv]+"・"+TN[c.t]+(c.pr?"（対比）":"");
+}
+function askText(c){
+  if(c.pr) return "2つの定義をそれぞれ述べ、違いを確かめる。";
+  if(c.t==="wt") return "どの価格を「標準」「関連づけ」「比較考量」とするかを述べる。";
+  if(c.t==="list") return "個数を言ってから、順番どおりに挙げる。"+(c.cn?"（"+c.cn+"）":"");
+  return "の定義を述べる。";
+}
+/* 原文の下に出す注記・出典・重要度の根拠 */
+function footHtml(c){
+  var h="";
+  if(c.nt) h+='<div class="note sans"><b>注記（原文ではありません）</b><br>'+esc(c.nt)+'</div>';
+  h+='<div class="srcline sans">'+esc(rangeText(c))+'<br>出典：'+esc(c.src)+'　'+esc(c.z);
+  if(c.sc) h+='<br>重要度の点数：配点'+c.sc[0]+'×頻度'+c.sc[1]+'＋印象'+c.sc[2]+'＝'+(c.sc[0]*c.sc[1]+c.sc[2])+'点';
+  return h+'</div>';
+}
+function rolesHtml(c){
+  return '<table class="roles sans">'+c.w.map(function(x){ return '<tr><td>'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'; }).join("")+'</table>';
+}
 function srcCls(s){ return s==="留意事項"?"r":""; }
 
 /* ---------- 章 ---------- */
@@ -631,6 +696,15 @@ function chapters(){
 }
 
 function renderLvBar(){
+  var tl={def:0,wt:0,list:0}; ALL.forEach(function(x){ if(state.lvf==="all"||x.lv===state.lvf) tl[x.t]++; });
+  $("#s-all").textContent=ALL.length;
+  $("#tfbar").innerHTML='<span class="muted" style="font-size:11px;letter-spacing:.08em;align-self:center;margin-right:2px">区分　　</span>'
+    + [["all","すべて"],["def","定義 "+tl.def],["wt","重みづけ "+tl.wt],["list","列挙事項 "+tl.list]].map(function(d){
+        return '<button data-tf="'+d[0]+'"'+((state.tf||"all")===d[0]?' class="on"':'')+'>'+d[1]+'</button>';
+      }).join("");
+  [].forEach.call(document.querySelectorAll("#tfbar button"),function(b){
+    b.onclick=function(){ state.tf=b.getAttribute("data-tf"); save(); renderHome(); };
+  });
   var cl={A:0,B:0,C:0}; ALL.forEach(function(x){ cl[x.lv]=(cl[x.lv]||0)+1; });
   var defs=[["all","すべて "+ALL.length],["A","必須 "+cl.A],["B","重要 "+cl.B],["C","参考 "+cl.C]];
   $("#lvbar").innerHTML='<span class="muted" style="font-size:11px;letter-spacing:.08em;align-self:center;margin-right:2px">出題範囲</span>'
@@ -682,7 +756,7 @@ function renderHome(){
 }
 /* 四択の進みぐあい（口述の記録とは別に数える） */
 function renderQ4Stat(){
-  var D=DATA(), done=0, ok=0, weak=0;
+  var D=DATA().filter(quizable), done=0, ok=0, weak=0;
   D.forEach(function(c){
     var l=lastOf(c.id,"q");
     if(l!==null){ done++; if(l===1) ok++; }
@@ -693,9 +767,9 @@ function renderQ4Stat(){
   $("#go-q4k").disabled = kn===0;
   $("#go-q4").disabled = D.length===0;
   $("#q4stat").innerHTML = done
-    ? '四択：'+done+'語を出題済　正答率 '+Math.round(ok/done*100)+'%'
-      + (weak? '　<span style="color:var(--ng)">苦手 '+weak+'語</span>' : '')
-    : '四択：定義の原文から用語を選びます。ひっかけは「混同注意」の語から作ります。';
+    ? '問題形式：'+done+'項目を出題済　正答率 '+Math.round(ok/done*100)+'%'
+      + (weak? '　<span style="color:var(--ng)">苦手 '+weak+'項目</span>' : '')
+    : '定義は四択、重みづけは3択、列挙事項は個数＋順序で出題します。';
 }
 /* .chgroup ごとに .card で包む */
 function groupCards(h){
@@ -719,6 +793,7 @@ function rowHtml(c, withCh){
     +'<div class="qid">'+esc(badge(c))+'</div>'
     +'<div class="qt">'+esc(c.k)
       +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
+      +tagHtml(c)
       +(c.src==="留意事項"?'<span class="srcchip r">留</span>':'')
       +(withCh?'<div class="n muted sans">'+esc(c.ch)+'</div>':'')
     +'</div>'
@@ -738,10 +813,10 @@ function openList(chName, items, label){
   });
   if(open) html+='</div>';
   html = '<div class="rowbtns" style="margin:0 0 10px">'
-    + '<button class="pbtn sec" id="l-q4" style="flex:0 0 auto;min-width:0;font-size:12px;padding:8px 14px">この範囲を四択で出題</button>'
+    + '<button class="pbtn sec" id="l-q4" style="flex:0 0 auto;min-width:0;font-size:12px;padding:8px 14px">この範囲を問題形式で出題</button>'
     + '</div>' + html;
   $("#view-list").innerHTML = html;
-  $("#l-q4").onclick=function(){ startQuiz(arr, (label||chName)+"（四択）"); };
+  $("#l-q4").onclick=function(){ startQuiz(arr, (label||chName)+"（問題形式）"); };
   bindRows("#view-list", arr, label||chName);
   $("#title").textContent = label || chName;
   show("list");
@@ -768,10 +843,20 @@ function startDeck(arr,label){
   show("study"); renderCard();
 }
 /* 定義の原文。基準は実線、留意事項は点線の下線でくるむ（下線ボタンで消せる） */
-function defHtml(c){
+function defHtml(c, mask){
   var cls = c.src==="留意事項" ? "d" : (c.src==="基準" ? "s" : "");
+  function ln(t){ return cls?'<u class="'+cls+'">'+t+'</u>':t; }
+  if(c.pr) return c.pr.map(function(k){
+    var e=BYA[k]; return '<div class="pairb"><b>'+esc(k)+'</b><p class="ni">'+ln(br(e.d))+'</p></div>';
+  }).join("");
   var body = br(c.d);
-  return '<p class="ni">'+(cls?'<u class="'+cls+'">'+body+'</u>':body)+'</p>';
+  if(mask && c.m) body = body.split(esc(c.k)).join("〔　？　〕");
+  return '<p class="ni">'+ln(body)+'</p>';
+}
+/* 口述の解答欄：個数・役割の整理 → 原文 → 注記と出典 */
+function ansHtml(c){
+  return (c.t==="list" ? '<div class="cnt sans">全'+c.l.length+'個</div>' : '')
+    + (c.t==="wt" ? rolesHtml(c) : '') + defHtml(c) + footHtml(c);
 }
 function renderCard(){
   var c=deck[pos]; if(!c) return;
@@ -782,7 +867,9 @@ function renderCard(){
     +'<span class="srcchip '+srcCls(c.src)+'">'+esc(c.src)+'</span>';
   $("#st-dots").innerHTML=dotsHtml(c.id);
   $("#st-q").textContent=c.k;
-  $("#st-a").innerHTML=defHtml(c);
+  $("#st-a").innerHTML=ansHtml(c);
+  $("#st-ask").textContent=askText(c);
+  $("#st-range").textContent=rangeText(c);
   renderRel(c);
   renderYlink(c);
   hideAnswer();
@@ -881,13 +968,16 @@ function makeOpts(c){
       used[x.k]=1; out.push(x);
     });
   }
+  function plain(x){ return x.t==="def" && !x.pr && !x.nq; }
   add((c.kon||[]).map(function(k){ return BYA[k]; }).filter(Boolean));           /* 混同注意 */
-  if(c.sec) add(ALL.filter(function(x){ return x.ch===c.ch && x.sec===c.sec; })); /* 同じ節 */
-  add(ALL.filter(function(x){ return x.ch===c.ch; }));                            /* 同じ章 */
-  add(ALL);                                                                       /* それ以外 */
+  if(c.sec) add(ALL.filter(function(x){ return plain(x) && x.ch===c.ch && x.sec===c.sec; })); /* 同じ節 */
+  add(ALL.filter(function(x){ return plain(x) && x.ch===c.ch; }));                            /* 同じ章 */
+  add(ALL.filter(plain));                                                                       /* それ以外 */
   return shuffle(out.concat([c]));
 }
+function quizable(c){ return !c.nq; }
 function startQuiz(arr,label){
+  arr=arr.filter(quizable);
   if(!arr.length){ alert("該当する用語がありません。"); return; }
   if(ALL.length<4){ alert("四択に使える用語が足りません。"); return; }
   qdeck=arr.slice(); qpos=0; qopts=[]; qans=[];
@@ -899,13 +989,20 @@ function startQuiz(arr,label){
 function renderQuiz(){
   var c=qdeck[qpos]; if(!c) return;
   state.last4=c.id; save();
-  if(!qopts[qpos]) qopts[qpos]=makeOpts(c);
+  var sp = c.pr || c.t!=="def";
+  if(!sp && !qopts[qpos]) qopts[qpos]=makeOpts(c);
   var opts=qopts[qpos];
   $("#q4-meta").innerHTML = esc(badge(c))+"　"+esc(c.ch)+"　（"+(qpos+1)+"／"+qdeck.length+"）"
     +'<span class="lv '+c.lv+'">'+lvTag(c.lv)+'</span>'
     +'<span class="srcchip '+srcCls(c.src)+'">'+esc(c.src)+'</span>';
   $("#q4-dots").innerHTML=dotsHtml(c.id,USE,"q");
-  $("#q4-def").innerHTML=defHtml(c);
+  $("#q4prev").disabled = qpos===0;
+  $("#q4next").disabled = qpos===qdeck.length-1;
+  $("#q4-fb").className="qfb hidden"; $("#q4-fb").innerHTML="";
+  $("#q4mid").textContent="わからない";
+  if(sp){ renderSpecial(c); window.scrollTo(0,0); return; }
+  $("#q4-ask").textContent="この定義にあてはまる用語はどれか。";
+  $("#q4-def").innerHTML=defHtml(c, true);
   $("#q4-opts").innerHTML=opts.map(function(o,i){
     return '<button class="opt" data-i="'+i+'"><span class="no">'+(i+1)+'</span>'
       +'<span class="ot">'+esc(o.k)+'</span></button>';
@@ -922,6 +1019,7 @@ function renderQuiz(){
 /* i: 選んだ番号。-1 ＝「わからない」 */
 function pick(i){
   var c=qdeck[qpos]; if(!c || qans[qpos]!==undefined) return;
+  if(c.pr || c.t!=="def"){ if(i<0) finishSpecial(c, false, true); return; }
   var o = i>=0 ? qopts[qpos][i] : null;
   var ok = !!o && o.k===c.k;
   qans[qpos]=i;
@@ -961,7 +1059,7 @@ function paintAnswer(){
           return '<button data-qk="'+esc(k)+'">'+esc(k)+'</button>';
         }).join("")+'</div><div class="relbody hidden" id="q4rel"></div>';
   }
-  html+='<div class="ylink">'+ylHtml(c)+'</div>';
+  html+=footHtml(c)+'<div class="ylink">'+ylHtml(c)+'</div>';
 
   var fb=$("#q4-fb");
   fb.className="qfb";
@@ -977,6 +1075,86 @@ function paintAnswer(){
         +'<span class="srcchip '+srcCls(e.src)+'">'+esc(e.src)+'</span><br>'+br(e.d);
     };
   });
+  $("#q4mid").textContent = qpos<qdeck.length-1 ? "次の問題 ›" : "結果を見る ›";
+}
+/* ---------- 重みづけ（3択）・列挙事項（個数＋順序）・対比 ----------
+   途中経過は qopts[qpos]，結果は qans[qpos] に置く。 */
+var ROLES=["標準","関連づけ","比較考量"];
+function renderSpecial(c){
+  var st=qopts[qpos], n=c.l?c.l.length:0;
+  if(!st){
+    if(c.pr) st={ks:shuffle(c.pr.slice()), t:c.pr[Math.floor(Math.random()*2)], a:null};
+    else if(c.t==="wt") st={a:c.w.map(function(){return null;})};
+    else {
+      var lo=Math.max(1, n-Math.floor(Math.random()*5)), ix=c.l.map(function(_,i){return i;});
+      do{ shuffle(ix); }while(n>1 && ix.every(function(v,i){return v===i;}));
+      st={nums:[0,1,2,3,4].map(function(i){return lo+i;}), cnt:null, ix:ix, seq:[]};
+    }
+    qopts[qpos]=st;
+  }
+  var done=qans[qpos]!==undefined, box=$("#q4-opts"), h="";
+  if(c.pr){
+    var e=BYA[st.t];
+    $("#q4-def").innerHTML=defHtml(e);
+    $("#q4-ask").textContent="「"+c.pr.join("」と「")+"」のどちらの定義か。";
+    h='<div class="seg sans">'+st.ks.map(function(k){
+      var cl = done ? (k===st.t?"good":(k===st.a?"badc":"")) : "";
+      return '<button data-pk="'+esc(k)+'" class="'+cl+'"'+(done?" disabled":"")+'>'+esc(k)+'</button>'; }).join("")+'</div>';
+  } else if(c.t==="wt"){
+    $("#q4-def").innerHTML='<p class="ni" style="font-weight:700">'+esc(c.k)+'</p>';
+    $("#q4-ask").textContent="それぞれの価格は「標準」「関連づけ」「比較考量」のどれか。";
+    h=c.w.map(function(x,i){
+      return '<div class="sp">'+esc(x[0])+'<div class="seg sans">'+ROLES.map(function(r){
+        var cl = done ? (r===x[1]?"good":(st.a[i]===r?"badc":"")) : (st.a[i]===r?"on":"");
+        return '<button data-wi="'+i+'" data-r="'+r+'" class="'+cl+'"'+(done?" disabled":"")+'>'+r+'</button>'; }).join("")+'</div></div>';
+    }).join("") + (done?"":'<button class="pbtn" id="sp-go" style="width:100%"'+(st.a.indexOf(null)>=0?" disabled":"")+'>答え合わせ</button>');
+  } else {
+    $("#q4-def").innerHTML='<p class="ni" style="font-weight:700">'+esc(c.k)+'</p>';
+    $("#q4-ask").textContent = "いくつあるか。続けて、順番どおりに選ぶ。"+(c.cn?"（"+c.cn+"）":"");
+    h='<div class="sp"><div class="h sans">① 個数</div><div class="seg sans">'+st.nums.map(function(v){
+      var cl = st.cnt===null && !done ? "" : (v===n?"good":(v===st.cnt?"badc":""));
+      return '<button data-n="'+v+'" class="'+cl+'"'+(st.cnt!==null||done?" disabled":"")+'>'+v+'個</button>'; }).join("")+'</div></div>';
+    if(st.cnt!==null && !done){
+      h+='<div class="sp"><div class="h sans">② 順序　1番目から順にタップ（もう一度押すと取り消し）</div>'+st.ix.map(function(v){
+        var o=st.seq.indexOf(v);
+        return '<button class="ord'+(o>=0?" on":"")+'" data-v="'+v+'"><span class="o">'+(o>=0?o+1:"・")+'</span>'+esc(c.l[v])+'</button>'; }).join("")
+        +'</div><button class="pbtn" id="sp-go" style="width:100%"'+(st.seq.length<n?" disabled":"")+'>答え合わせ</button>';
+    }
+  }
+  box.innerHTML=h;
+  function each(q,f){ [].forEach.call(box.querySelectorAll(q),function(b){ b.onclick=function(){ if(qans[qpos]===undefined) f(b); }; }); }
+  each("[data-pk]",function(b){ st.a=b.getAttribute("data-pk"); finishSpecial(c, st.a===st.t); });
+  each("[data-wi]",function(b){ st.a[+b.getAttribute("data-wi")]=b.getAttribute("data-r"); renderSpecial(c); });
+  each("[data-n]",function(b){ st.cnt=+b.getAttribute("data-n"); renderSpecial(c); });
+  each("[data-v]",function(b){
+    var v=+b.getAttribute("data-v"), o=st.seq.indexOf(v);
+    if(o>=0) st.seq.splice(o,1); else st.seq.push(v);
+    renderSpecial(c);
+  });
+  each("#sp-go",function(){
+    finishSpecial(c, c.t==="wt" ? c.w.every(function(x,i){ return st.a[i]===x[1]; })
+      : st.cnt===n && st.seq.every(function(v,i){ return v===i; }));
+  });
+  if(done) paintSpecial(c);
+}
+function finishSpecial(c, ok, gaveUp){
+  qans[qpos]={ok:ok, up:!!gaveUp};
+  record(c.id, ok, "q");
+  qLog[c.id]=ok?1:0;
+  renderSpecial(c);
+}
+function paintSpecial(c){
+  var r=qans[qpos], st=qopts[qpos], h;
+  $("#q4-dots").innerHTML=dotsHtml(c.id,USE,"q");
+  h='<div class="vd '+(r.ok?"o":"x")+'">'+(r.ok?"○ 正解":(r.up?"— 答えを表示":"✕ 不正解"))+'</div>';
+  if(c.t==="list"){
+    h+='<div class="hd2">正しい順序（全'+c.l.length+'個）</div><ol class="res">'+c.l.map(function(x,i){
+      var mk = r.up ? "" : (st.seq[i]===i ? '<span class="g">○</span> ' : '<span class="b">✕</span> ');
+      return '<li>'+mk+(i+1)+'．'+esc(x)+'</li>'; }).join("")+'</ol>';
+    if(!r.up && st.cnt!==c.l.length) h+='<div class="note sans">個数の答えは'+st.cnt+'個でした。</div>';
+  }
+  h+='<div class="hd2">原文</div><div class="mine">'+defHtml(c)+'</div>'+footHtml(c)+'<div class="ylink">'+ylHtml(c)+'</div>';
+  var fb=$("#q4-fb"); fb.className="qfb"; fb.innerHTML=h;
   $("#q4mid").textContent = qpos<qdeck.length-1 ? "次の問題 ›" : "結果を見る ›";
 }
 function qmove(d){
@@ -1392,7 +1570,7 @@ function checkHash(){
       var a=DATA().filter(function(c){ return c.kon.length; });
       startQuiz(weakOrder(a,"q"), "四択・混同注意（"+a.length+"語）");
     } else {
-      startQuiz(weakOrder(DATA(),"q"), "四択（苦手順）");
+      startQuiz(weakOrder(DATA(),"q"), "問題形式（苦手順）");
     }
     return;
   }
@@ -1461,12 +1639,13 @@ $("#go-shuffle").onclick=function(){
   startDeck(a,"ランダム");
 };
 $("#go-q4").onclick=function(){
-  startQuiz(weakOrder(DATA(),"q"), "四択（苦手順）");
+  startQuiz(weakOrder(DATA(),"q"), "問題形式（苦手順）");
 };
 $("#go-q4k").onclick=function(){
   var a=DATA().filter(function(c){ return c.kon.length; });
   startQuiz(weakOrder(a,"q"), "四択・混同注意（"+a.length+"語）");
 };
+$("#go-pair").onclick=function(){ startDeck(ALL.filter(function(c){ return c.pr; }), "対比カード"); };
 $("#q4prev").onclick=function(){ qmove(-1); };
 $("#q4next").onclick=function(){ qmove(1); };
 $("#q4mid").onclick=qadvance;
