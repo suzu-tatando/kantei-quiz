@@ -400,8 +400,11 @@ body.nolines u.s,body.nolines u.d{text-decoration-line:none}
         <p>出題頻度は収録問題での数で、本試験の統計ではありません。配点と印象はアプリ側で付けた暫定の評価です。各項目の点数は、原文を表示すると下に出ます。</p>
       </details>
       <div class="rowbtns">
+        <button class="pbtn" id="go-first">1問目から<small>基準の条文順に最初から</small></button>
+        <button class="pbtn sec" id="go-all">続きから<small>前回の位置から条文順に</small></button>
+      </div>
+      <div class="rowbtns">
         <button class="pbtn" id="go-weak">苦手順で演習<small>間違いが多い順・未出題を優先</small></button>
-        <button class="pbtn sec" id="go-all">続きから<small>基準の条文順に</small></button>
         <button class="pbtn sec" id="go-shuffle">ランダム<small>範囲内をシャッフル</small></button>
       </div>
       <div class="rowbtns">
@@ -1686,6 +1689,7 @@ $("#go-all").onclick=function(){
   setTimeout(go, 2500);
   syncNow(true, go);
 };
+$("#go-first").onclick=function(){ startDeck(DATA(), "全語（条文順）"); };
 $("#go-shuffle").onclick=function(){
   var a=DATA();
   for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
