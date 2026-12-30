@@ -327,8 +327,8 @@ body.sheet .krow.norm mark.open{background:linear-gradient(transparent 42%,var(-
 /* ===== 鑑定理論 論文版の追加 ===== */
 .ptp{margin:2px 0 6px;font-size:14px;line-height:1.75}
 .kpts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
-.kpts li{display:grid;grid-template-columns:1.1em minmax(0,1fr);font-size:15px;line-height:1.75}
-.kpts li::before{content:"・";color:var(--sub)}
+.kpts li{position:relative;padding-left:1.1em;font-size:15px;line-height:1.75}
+.kpts li::before{content:"・";position:absolute;left:0;color:var(--sub)}
 .kpts li.kc{font-weight:600}
 .kpts li.kc::before{content:""}
 .abox .para p.hd{font-weight:600;margin-top:.5em}
